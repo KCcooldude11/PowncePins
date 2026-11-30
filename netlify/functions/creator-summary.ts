@@ -1,135 +1,137 @@
-import { createClient } from "@supabase/supabase-js";
 import type { Handler } from "@netlify/functions";
+import { getCreatorForUser, getUser, json, roundCents, supabaseAdmin } from "../lib/creator";
 
-const json = (body: unknown, statusCode = 200) => ({
-  statusCode,
-  headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-  body: JSON.stringify(body),
-});
+// GET /api/creator/summary — everything the creator portal shows for the
+// signed-in creator: their pins, sales ledger, payouts and payment settings.
+// Test orders are returned (labelled) but left out of every total.
+
+const MAX_SALES = 1000;
+
+type Sale = {
+  id: string;
+  order_name: string | null;
+  shopify_product_id: string;
+  pin_title: string;
+  quantity: number;
+  refunded_quantity: number;
+  net_sales: number;
+  refunded_amount: number;
+  royalty_rate: number;
+  royalty_amount: number;
+  is_preorder: boolean;
+  is_test: boolean;
+  ordered_at: string;
+};
 
 export const handler: Handler = async (event) => {
+  if (event.httpMethod !== "GET") return json({ error: "Method not allowed" }, 405);
+
+  const supabase = supabaseAdmin();
+  if (!supabase) return json({ error: "The creator portal isn't configured yet." }, 503);
+
   try {
-    const authorization = event.headers.authorization || event.headers.Authorization || "";
-    const accessToken = authorization.replace(/^Bearer\s+/i, "");
-    if (!accessToken) return json({ error: "Unauthorized" }, 401);
+    const user = await getUser(event, supabase);
+    if (!user) return json({ error: "Please sign in." }, 401);
 
-    const supabaseConfig = getSupabaseConfig(
-      process.env.SUPABASE_URL,
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
-    );
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!supabaseConfig.url || !serviceRoleKey) {
-      console.error("Creator summary Supabase configuration is invalid", supabaseConfig.diagnostics);
-      return json({
-        error: "Creator portal database is not configured",
-        details: supabaseConfig.diagnostics,
-      }, 503);
-    }
+    const creator = await getCreatorForUser(supabase, user.id);
+    if (!creator) return json({ error: "This account isn't linked to a creator yet. Use the invite link we emailed you." }, 403);
 
-    const supabase = createClient(supabaseConfig.url, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    });
-    const { data: authData, error: authError } = await supabase.auth.getUser(accessToken);
-    if (authError || !authData.user) return json({ error: "Unauthorized" }, 401);
-
-    const creatorEmail = authData.user.email;
-    if (!creatorEmail) return json({ error: "Authenticated account has no email" }, 401);
-
-    const { data: creator, error: creatorError } = await supabase
-      .from("creators")
-      .select("creator_id, name, email, royalty_rate")
-      .ilike("email", creatorEmail.trim())
-      .maybeSingle();
-    if (creatorError) {
-      console.error("Creator profile lookup failed", creatorError);
-      return json({ error: "Creator profile lookup failed", details: creatorError.message }, 500);
-    }
-    if (!creator) return json({ error: "Creator profile not found" }, 404);
-
-    const [{ data: products, error: productsError }, { data: production }, { data: payouts }, { data: royalties }, { data: drops }] = await Promise.all([
-      supabase.from("creator_products").select("shopify_product_id, product_title, product_handle, inventory_count, status, last_synced_at").eq("creator_id", creator.creator_id).order("product_title"),
-      supabase.from("production_updates").select("shopify_product_id, stage, status, notes, updated_at").eq("creator_id", creator.creator_id).order("updated_at", { ascending: false }),
-      supabase.from("payouts").select("stripe_payout_id, amount, status, created_at").eq("creator_id", creator.creator_id).order("created_at", { ascending: false }),
-      supabase.from("royalties").select("shopify_order_id, shopify_product_id, units_sold, revenue, royalty_amount, status, created_at").eq("creator_id", creator.creator_id).order("created_at", { ascending: false }),
-      supabase.from("creator_drops").select("shopify_product_id, start_time, end_time, is_active").eq("creator_id", creator.creator_id).order("start_time", { ascending: false }),
+    const [pinsResult, salesResult, payoutsResult] = await Promise.all([
+      supabase
+        .from("creator_pins")
+        .select("shopify_product_id, site_product_id, title, image_url, royalty_rate")
+        .eq("creator_id", creator.creator_id)
+        .order("created_at"),
+      supabase
+        .from("creator_sales")
+        .select("id, order_name, shopify_product_id, pin_title, quantity, refunded_quantity, net_sales, refunded_amount, royalty_rate, royalty_amount, is_preorder, is_test, ordered_at")
+        .eq("creator_id", creator.creator_id)
+        .order("ordered_at", { ascending: false })
+        .limit(MAX_SALES),
+      supabase
+        .from("creator_payouts")
+        .select("id, amount, method, reference, period_label, paid_at")
+        .eq("creator_id", creator.creator_id)
+        .order("paid_at", { ascending: false }),
     ]);
-    if (productsError) console.error("Creator products lookup failed", productsError);
-    const royaltyDetails = royalties || [];
+    for (const result of [pinsResult, salesResult, payoutsResult]) {
+      if (result.error) throw result.error;
+    }
+
+    const sales = (salesResult.data || []) as Sale[];
+    const payouts = payoutsResult.data || [];
+    const live = sales.filter((sale) => !sale.is_test);
+
+    const perPin = new Map<string, { units: number; netSales: number; royalties: number }>();
+    for (const sale of live) {
+      const stats = perPin.get(sale.shopify_product_id) || { units: 0, netSales: 0, royalties: 0 };
+      stats.units += sale.quantity - sale.refunded_quantity;
+      stats.netSales += Number(sale.net_sales) - Number(sale.refunded_amount);
+      stats.royalties += Number(sale.royalty_amount);
+      perPin.set(sale.shopify_product_id, stats);
+    }
+
+    const earned = live.reduce((sum, sale) => sum + Number(sale.royalty_amount), 0);
+    const paid = payouts.reduce((sum, payout) => sum + Number(payout.amount), 0);
+
     return json({
-      creator,
-      products: products || [],
-      production: production || [],
-      payouts: payouts || [],
-      drops: drops || [],
-      royaltyDetails,
-      royalties: {
-        grossSales: royaltyDetails.reduce((total, row) => total + Number(row.revenue || 0), 0),
-        pendingRoyalty: royaltyDetails.filter((row) => row.status !== "paid").reduce((total, row) => total + Number(row.royalty_amount || 0), 0),
-        paidRoyalty: royaltyDetails.filter((row) => row.status === "paid").reduce((total, row) => total + Number(row.royalty_amount || 0), 0),
+      creator: {
+        name: creator.name,
+        email: creator.email,
+        accountEmail: user.email,
+        royaltyRate: Number(creator.royalty_rate),
+        paypalEmail: creator.paypal_email,
+        paypalEmailUpdatedAt: creator.paypal_email_updated_at,
+        taxFormStatus: creator.tax_form_status,
+        joinedAt: creator.joined_at,
+      },
+      pins: (pinsResult.data || []).map((pin) => {
+        const stats = perPin.get(pin.shopify_product_id) || { units: 0, netSales: 0, royalties: 0 };
+        return {
+          productId: pin.shopify_product_id,
+          siteProductId: pin.site_product_id,
+          title: pin.title,
+          imageUrl: pin.image_url,
+          royaltyRate: Number(pin.royalty_rate ?? creator.royalty_rate),
+          units: stats.units,
+          netSales: roundCents(stats.netSales),
+          royalties: roundCents(stats.royalties),
+        };
+      }),
+      sales: sales.map((sale) => ({
+        id: sale.id,
+        orderName: sale.order_name,
+        productId: sale.shopify_product_id,
+        pinTitle: sale.pin_title,
+        quantity: sale.quantity,
+        refundedQuantity: sale.refunded_quantity,
+        netSales: Number(sale.net_sales),
+        refundedAmount: Number(sale.refunded_amount),
+        royaltyRate: Number(sale.royalty_rate),
+        royalty: Number(sale.royalty_amount),
+        preorder: sale.is_preorder,
+        test: sale.is_test,
+        orderedAt: sale.ordered_at,
+      })),
+      salesTruncated: sales.length === MAX_SALES,
+      payouts: payouts.map((payout) => ({
+        id: payout.id,
+        amount: Number(payout.amount),
+        method: payout.method,
+        reference: payout.reference,
+        period: payout.period_label,
+        paidAt: payout.paid_at,
+      })),
+      totals: {
+        units: live.reduce((sum, sale) => sum + sale.quantity - sale.refunded_quantity, 0),
+        netSales: roundCents(live.reduce((sum, sale) => sum + Number(sale.net_sales) - Number(sale.refunded_amount), 0)),
+        royaltiesEarned: roundCents(earned),
+        paidOut: roundCents(paid),
+        balance: roundCents(earned - paid),
       },
     });
   } catch (error) {
-    console.error("Creator summary function failed", error);
-    return json({
-      error: "Creator summary could not be loaded",
-      details: error instanceof Error ? error.message : "Unknown function error",
-      supabaseUrlDiagnostics: getSupabaseConfig(
-        process.env.SUPABASE_URL,
-        process.env.NEXT_PUBLIC_SUPABASE_URL,
-        Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
-      ).diagnostics,
-    }, 500);
+    console.error("creator-summary failed", error);
+    return json({ error: "Your creator data couldn't be loaded right now." }, 500);
   }
 };
-
-function getSupabaseConfig(
-  supabaseUrl: string | undefined,
-  publicSupabaseUrl: string | undefined,
-  hasServiceRoleKey: boolean,
-) {
-  const candidates = [
-    { name: "SUPABASE_URL", value: supabaseUrl },
-    { name: "NEXT_PUBLIC_SUPABASE_URL", value: publicSupabaseUrl },
-  ];
-  const diagnostics = candidates.map(({ name, value }) => {
-    const normalized = normalizeSupabaseUrl(value);
-    return {
-      variable: name,
-      provided: Boolean(value),
-      length: value?.length || 0,
-      normalized: Boolean(normalized),
-      hostname: normalized ? new URL(normalized).hostname : null,
-    };
-  });
-
-  for (const candidate of candidates) {
-    const normalized = normalizeSupabaseUrl(candidate.value);
-    if (normalized) {
-      return {
-        url: normalized,
-        diagnostics: { selectedVariable: candidate.name, hasServiceRoleKey, candidates: diagnostics },
-      };
-    }
-  }
-
-  return {
-    url: null,
-    diagnostics: { selectedVariable: null, hasServiceRoleKey, candidates: diagnostics },
-  };
-}
-
-function normalizeSupabaseUrl(candidate: string | undefined) {
-  if (!candidate) return null;
-  let value = candidate.trim();
-  value = value.replace(/^SUPABASE_URL\s*=\s*/i, "").trim();
-  value = value.replace(/^['"]|['"]$/g, "").trim();
-
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" || !url.hostname.endsWith(".supabase.co")) return null;
-    return url.origin;
-  } catch {
-    return null;
-  }
-}

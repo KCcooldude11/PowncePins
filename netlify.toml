@@ -11,6 +11,21 @@
   status = 200
 
 [[redirects]]
+  from = "/api/creator/invite"
+  to = "/.netlify/functions/creator-invite"
+  status = 200
+
+[[redirects]]
+  from = "/api/creator/settings"
+  to = "/.netlify/functions/creator-settings"
+  status = 200
+
+[[redirects]]
+  from = "/api/shopify/webhook"
+  to = "/.netlify/functions/shopify-webhook"
+  status = 200
+
+[[redirects]]
   from = "/api/cart"
   to = "/.netlify/functions/create-cart"
   status = 200

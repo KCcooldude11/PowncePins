@@ -3,77 +3,197 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pownce Pins | Creator Portal</title>
+    <meta name="robots" content="noindex" />
+    <title>Creator Portal | Pownce Pins</title>
     <link rel="stylesheet" href="portal.css" />
   </head>
-  <body class="portal-page">
-    <main class="portal-shell">
-      <div class="portal-container">
-        <header class="portal-header">
-          <div>
-            <a class="portal-brand" href="index.html">POWNCE PINS</a>
-            <span class="portal-badge">Creator dashboard</span>
-            <h1 id="portalWelcome">Welcome back</h1>
-            <p id="portalStatus" class="portal-muted">Loading your creator data...</p>
-          </div>
-          <div class="portal-actions">
-            <a class="portal-btn portal-btn-secondary" href="index.html">Back to store</a>
-            <button id="portalLogout" class="portal-btn" type="button">Log out</button>
-          </div>
-        </header>
+  <body class="cp">
+    <header class="cp-topbar">
+      <a class="cp-brand" href="creator-portal.html">
+        <img src="assets/pins/Logo.png" alt="" />
+        <span class="cp-brand-label">Pownce Pins<small>Creator Portal</small></span>
+      </a>
+      <div class="cp-topbar-actions">
+        <span id="cpUser" class="cp-user"></span>
+        <a class="cp-btn secondary small" href="index.html">Shop</a>
+        <button id="cpSignOut" class="cp-btn secondary small" type="button" hidden>Sign out</button>
+      </div>
+    </header>
 
-        <section class="project-picker portal-panel" id="creatorPortalApp" hidden>
-          <div class="project-picker-header">
-            <div>
-              <span class="portal-badge">Your collaborations</span>
-              <h2>Choose a project</h2>
-              <p class="portal-muted">Select a pin to view its sales, inventory, and royalty snapshot.</p>
-            </div>
-            <label class="project-select-wrap" for="creatorSelect">
-              <span>Project</span>
-              <select id="creatorSelect" class="portal-input"></select>
-            </label>
-          </div>
+    <main class="cp-main">
+      <p id="cpLoading" class="cp-loading">Loading your portal…</p>
 
-          <div class="project-showcase">
-            <div class="project-art-frame">
-              <img id="projectArt" class="project-art" alt="" hidden />
-              <div id="projectArtPlaceholder" class="project-art-placeholder">Your project</div>
+      <!-- Signed out -->
+      <section id="cpSignIn" class="cp-auth" hidden>
+        <div class="cp-panel">
+          <h1>Creator sign in</h1>
+          <p class="lead">See your pin sales, royalties and payouts.</p>
+          <form id="cpSignInForm" novalidate>
+            <div class="cp-field">
+              <label for="cpEmail">Email</label>
+              <input id="cpEmail" class="cp-input" type="email" autocomplete="email" required />
             </div>
-            <div class="project-details">
-              <div class="project-title-row">
-                <div>
-                  <span id="projectStatus" class="portal-badge">Loading</span>
-                  <h3 id="campaignName">Your project</h3>
-                </div>
-                <span class="project-id">LIVE</span>
+            <div class="cp-field">
+              <label for="cpPassword">Password</label>
+              <input id="cpPassword" class="cp-input" type="password" autocomplete="current-password" required />
+            </div>
+            <button class="cp-btn full" type="submit">Sign in</button>
+          </form>
+          <div class="cp-divider">or</div>
+          <button id="cpGoogle" class="cp-btn secondary full" type="button">Continue with Google</button>
+          <p id="cpSignInMessage" class="cp-message" role="status"></p>
+          <p class="cp-switch"><button id="cpForgot" class="cp-link-btn" type="button">Forgot your password?</button></p>
+          <p class="cp-switch">New creator? Use the invite link we emailed you.</p>
+        </div>
+      </section>
+
+      <!-- Password reset (from the reset email link) -->
+      <section id="cpReset" class="cp-auth" hidden>
+        <div class="cp-panel">
+          <h1>Set a new password</h1>
+          <form id="cpResetForm" novalidate>
+            <div class="cp-field">
+              <label for="cpNewPassword">New password</label>
+              <input id="cpNewPassword" class="cp-input" type="password" autocomplete="new-password" minlength="8" required />
+              <small>At least 8 characters.</small>
+            </div>
+            <button class="cp-btn full" type="submit">Save password</button>
+          </form>
+          <p id="cpResetMessage" class="cp-message" role="status"></p>
+        </div>
+      </section>
+
+      <!-- Signed in but not a creator -->
+      <section id="cpNotCreator" class="cp-auth" hidden>
+        <div class="cp-panel">
+          <h1>No creator profile</h1>
+          <p id="cpNotCreatorText" class="lead"></p>
+          <button id="cpSwitchAccount" class="cp-btn secondary full" type="button">Sign in with a different account</button>
+        </div>
+      </section>
+
+      <!-- Portal -->
+      <div id="cpApp" hidden>
+        <div class="cp-heading">
+          <h1 id="cpWelcome">Welcome</h1>
+          <p id="cpSubhead"></p>
+        </div>
+
+        <nav class="cp-tabs" role="tablist" aria-label="Creator portal sections">
+          <button class="cp-tab" role="tab" id="tab-overview" aria-controls="panel-overview" data-tab="overview">Overview</button>
+          <button class="cp-tab" role="tab" id="tab-sales" aria-controls="panel-sales" data-tab="sales">Sales</button>
+          <button class="cp-tab" role="tab" id="tab-payouts" aria-controls="panel-payouts" data-tab="payouts">Payouts</button>
+          <button class="cp-tab" role="tab" id="tab-settings" aria-controls="panel-settings" data-tab="settings">Payment settings</button>
+        </nav>
+
+        <!-- Overview -->
+        <section id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" data-panel="overview">
+          <div id="cpAlerts"></div>
+          <div class="cp-stats" id="cpStats"></div>
+          <div class="cp-panel">
+            <div class="cp-panel-head">
+              <div><h2>Your pins</h2><p>Lifetime sales for each of your pins.</p></div>
+            </div>
+            <div id="cpPins" class="cp-pins"></div>
+          </div>
+          <div class="cp-panel">
+            <div class="cp-panel-head">
+              <div><h2>Recent sales</h2></div>
+              <button class="cp-btn secondary small" type="button" data-goto="sales">See all sales</button>
+            </div>
+            <div class="cp-table-wrap" id="cpRecentSales"></div>
+          </div>
+        </section>
+
+        <!-- Sales -->
+        <section id="panel-sales" role="tabpanel" aria-labelledby="tab-sales" data-panel="sales" hidden>
+          <div class="cp-panel">
+            <div class="cp-panel-head">
+              <div>
+                <h2>Sales</h2>
+                <p>Every order that included your pins. Customer details stay private.</p>
               </div>
-              <p id="campaignWindow" class="portal-muted"></p>
-              <div id="analyticsCards" class="project-metric-grid"></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                <label class="cp-user" for="cpPinFilter">Pin</label>
+                <select id="cpPinFilter" class="cp-select"></select>
+                <button id="cpDownload" class="cp-btn secondary small" type="button">Download CSV</button>
+              </div>
             </div>
+            <div class="cp-table-wrap" id="cpSalesTable"></div>
+            <p id="cpSalesFootnote" class="cp-note" style="margin-top:14px">
+              Royalties are calculated on the pin price after discounts. Sales tax and shipping aren't included.
+              Refunded sales are reduced automatically. Test orders are shown but never counted.
+            </p>
           </div>
         </section>
 
-        <section class="portal-stat-grid" aria-label="Royalty summary">
-          <div class="portal-stat"><div class="portal-stat-label">Gross sales</div><div id="grossSales" class="portal-stat-value">$0.00</div></div>
-          <div class="portal-stat"><div class="portal-stat-label">Pending royalty</div><div id="pendingRoyalty" class="portal-stat-value">$0.00</div></div>
-          <div class="portal-stat"><div class="portal-stat-label">Paid royalty</div><div id="paidRoyalty" class="portal-stat-value">$0.00</div></div>
-          <div class="portal-stat"><div class="portal-stat-label">Products</div><div id="productCount" class="portal-stat-value">0</div></div>
+        <!-- Payouts -->
+        <section id="panel-payouts" role="tabpanel" aria-labelledby="tab-payouts" data-panel="payouts" hidden>
+          <div class="cp-stats" id="cpPayoutStats"></div>
+          <div class="cp-panel">
+            <div class="cp-panel-head">
+              <div><h2>Payout history</h2><p id="cpPayoutSchedule"></p></div>
+            </div>
+            <div class="cp-table-wrap" id="cpPayoutsTable"></div>
+          </div>
         </section>
 
-        <section class="portal-panel">
-          <h2>Your products</h2>
-          <ul id="portalProductList" class="portal-list"><li>Loading products...</li></ul>
-        </section>
+        <!-- Payment settings -->
+        <section id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" data-panel="settings" hidden>
+          <div class="cp-two-col">
+            <div class="cp-panel">
+              <h2>PayPal</h2>
+              <p class="cp-user">Where we send your royalties.</p>
+              <dl class="cp-definition">
+                <dt>PayPal email</dt><dd id="cpPaypalCurrent">Not set</dd>
+                <dt>Last changed</dt><dd id="cpPaypalUpdated">—</dd>
+              </dl>
+              <form id="cpPaypalForm" novalidate>
+                <div class="cp-field">
+                  <label for="cpPaypalEmail">New PayPal email</label>
+                  <input id="cpPaypalEmail" class="cp-input" type="email" autocomplete="email" required />
+                </div>
+                <div class="cp-field" id="cpConfirmField">
+                  <label for="cpConfirmPassword">Your portal password</label>
+                  <input id="cpConfirmPassword" class="cp-input" type="password" autocomplete="current-password" />
+                  <small>To keep your payouts safe, we ask for your password before changing where money goes.</small>
+                </div>
+                <div class="cp-field" id="cpConfirmGoogle" hidden>
+                  <small>You signed in with Google. You'll be asked to confirm with Google again before saving.</small>
+                </div>
+                <button class="cp-btn" type="submit">Save PayPal email</button>
+              </form>
+              <p id="cpPaypalMessage" class="cp-message" role="status"></p>
+            </div>
 
-        <section class="portal-panel">
-          <h2>Recent production and fulfillment</h2>
-          <ul id="productionList" class="portal-list"><li>Loading updates...</li></ul>
+            <div class="cp-panel">
+              <h2>Tax form</h2>
+              <p class="cp-user">We need one on file before we can send payouts.</p>
+              <dl class="cp-definition">
+                <dt>Status</dt><dd id="cpTaxStatus"></dd>
+              </dl>
+              <div class="cp-note" id="cpTaxHelp">
+                Living in the US? Send us a completed <a href="https://www.irs.gov/forms-pubs/about-form-w-9" target="_blank" rel="noopener">Form W-9</a>.
+                Outside the US? Send a <a href="https://www.irs.gov/forms-pubs/about-form-w-8-ben" target="_blank" rel="noopener">Form W-8BEN</a>
+                (or W-8BEN-E for a company). Reply to your invite email with the form attached. Please don't upload tax IDs anywhere else.
+              </div>
+            </div>
+          </div>
+
+          <div class="cp-panel" style="margin-top:20px">
+            <h2>Account</h2>
+            <dl class="cp-definition">
+              <dt>Signed in as</dt><dd id="cpAccountEmail"></dd>
+              <dt>Royalty rate</dt><dd id="cpRoyaltyRate"></dd>
+              <dt>Creator since</dt><dd id="cpJoined"></dd>
+            </dl>
+          </div>
         </section>
       </div>
+
+      <p id="cpError" class="cp-message error" role="alert"></p>
     </main>
 
-    <script type="module" src="supabaseClient.js"></script>
-    <script src="portal-client.js"></script>
+    <script type="module" src="creator-portal.js"></script>
   </body>
 </html>

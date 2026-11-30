@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Join as a creator | Pownce Pins</title>
+    <link rel="stylesheet" href="portal.css" />
+  </head>
+  <body class="cp">
+    <header class="cp-topbar">
+      <a class="cp-brand" href="index.html">
+        <img src="assets/pins/Logo.png" alt="" />
+        <span class="cp-brand-label">Pownce Pins<small>Creator Portal</small></span>
+      </a>
+    </header>
+
+    <main class="cp-main">
+      <section class="cp-auth">
+        <div class="cp-panel">
+          <p id="jLoading" class="cp-loading" style="padding:20px 0">Checking your invite…</p>
+
+          <!-- Invite problem -->
+          <div id="jInvalid" hidden>
+            <h1>Invite link problem</h1>
+            <p id="jInvalidText" class="lead"></p>
+            <a class="cp-btn full" href="creator-portal.html">Go to creator sign in</a>
+          </div>
+
+          <!-- Signed out: create an account (or sign in) -->
+          <div id="jSignedOut" hidden>
+            <h1 id="jTitle">Welcome!</h1>
+            <p class="lead">Create your creator account to see your pin sales, royalties and payouts.</p>
+
+            <form id="jSignUpForm" novalidate>
+              <div class="cp-field">
+                <label for="jEmail">Email</label>
+                <input id="jEmail" class="cp-input" type="email" autocomplete="email" required />
+              </div>
+              <div class="cp-field">
+                <label for="jPassword">Create a password</label>
+                <input id="jPassword" class="cp-input" type="password" autocomplete="new-password" minlength="8" required />
+                <small>At least 8 characters.</small>
+              </div>
+              <button class="cp-btn full" type="submit">Create account</button>
+            </form>
+
+            <form id="jSignInForm" novalidate hidden>
+              <div class="cp-field">
+                <label for="jSignInEmail">Email</label>
+                <input id="jSignInEmail" class="cp-input" type="email" autocomplete="email" required />
+              </div>
+              <div class="cp-field">
+                <label for="jSignInPassword">Password</label>
+                <input id="jSignInPassword" class="cp-input" type="password" autocomplete="current-password" required />
+              </div>
+              <button class="cp-btn full" type="submit">Sign in</button>
+            </form>
+
+            <div class="cp-divider">or</div>
+            <button id="jGoogle" class="cp-btn secondary full" type="button">Continue with Google</button>
+            <p id="jMessage" class="cp-message" role="status"></p>
+            <p class="cp-switch">
+              <button id="jToggle" class="cp-link-btn" type="button">Already have a Pownce Pins account? Sign in</button>
+            </p>
+          </div>
+
+          <!-- Signed in: confirm linking -->
+          <div id="jSignedIn" hidden>
+            <h1 id="jLinkTitle">Almost done</h1>
+            <p class="lead">Link your creator profile to <strong id="jAccountEmail"></strong>? You'll use this account to sign in to the creator portal.</p>
+            <button id="jLink" class="cp-btn full" type="button">Link and open my portal</button>
+            <p id="jLinkMessage" class="cp-message" role="status"></p>
+            <p class="cp-switch"><button id="jOther" class="cp-link-btn" type="button">Use a different account</button></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="creator-join.js"></script>
+  </body>
+</html>
