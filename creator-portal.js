@@ -7,6 +7,19 @@ import { supabase } from './supabaseClient.js';
 const PAYOUT_SCHEDULE = 'Royalties are paid by PayPal each month for the previous month’s sales, once your balance reaches $10. Smaller balances roll over.';
 
 const $ = (selector) => document.querySelector(selector);
+
+// Supabase reports failed sign-ins (e.g. Google) in the URL; show them instead of silently returning.
+function takeAuthError() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  new URLSearchParams(location.search).forEach((value, key) => params.set(key, value));
+  const description = params.get('error_description') || params.get('error');
+  if (!description) return '';
+  const clean = new URLSearchParams(location.search);
+  ['error', 'error_code', 'error_description'].forEach((key) => clean.delete(key));
+  history.replaceState(null, '', `${location.pathname}${clean.toString() ? `?${clean}` : ''}`);
+  return `Sign-in failed: ${description.replace(/\+/g, ' ')}`;
+}
+const authError = takeAuthError();
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const PORTAL_URL = `${window.location.origin}${window.location.pathname}`;
 const PENDING_PAYPAL_KEY = 'pownce-pending-paypal-email';
@@ -413,4 +426,5 @@ session = data.session;
 if (!recovering) {
   if (session) loadPortal();
   else show('#cpSignIn');
+  if (authError) setMessage($('#cpSignInMessage'), authError);
 }
