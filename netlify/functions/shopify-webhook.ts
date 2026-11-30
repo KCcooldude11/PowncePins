@@ -36,7 +36,13 @@ type Refund = {
   id: number;
   order_id: number;
   created_at: string;
-  refund_line_items: Array<{ id: number; line_item_id: number; quantity: number; subtotal: number | string }>;
+  refund_line_items: Array<{
+    id: number;
+    line_item_id: number;
+    quantity: number;
+    subtotal: number | string;
+    line_item?: { product_id: number | null };
+  }>;
 };
 
 function verifySignature(rawBody: string, signature: string | undefined, secret: string) {
@@ -61,8 +67,13 @@ export const handler: Handler = async (event) => {
   if (!verifySignature(rawBody, signature, secret)) return json({ error: "Invalid signature" }, 401);
 
   const topic = event.headers["x-shopify-topic"];
+  let payload: unknown;
   try {
-    const payload = JSON.parse(rawBody);
+    payload = JSON.parse(rawBody);
+  } catch {
+    return json({ error: "Invalid JSON" }, 400); // retrying won't fix it
+  }
+  try {
     if (topic === "orders/paid") await recordOrder(payload as Order);
     else if (topic === "refunds/create") await recordRefund(payload as Refund);
     return json({ ok: true });
@@ -129,7 +140,21 @@ export const handler: Handler = async (event) => {
         .eq("shopify_line_item_id", String(refundLine.line_item_id))
         .maybeSingle();
       if (error) throw error;
-      if (!sale) continue; // not a creator pin
+      if (!sale) {
+        // Either not a creator pin, or the refund beat the orders/paid webhook.
+        // In the second case fail so Shopify retries once the sale exists.
+        const productId = refundLine.line_item?.product_id;
+        if (productId != null) {
+          const { data: pin, error: pinError } = await supabase!
+            .from("creator_pins")
+            .select("shopify_product_id")
+            .eq("shopify_product_id", String(productId))
+            .maybeSingle();
+          if (pinError) throw pinError;
+          if (pin) throw new Error(`refund for line ${refundLine.line_item_id} arrived before its order; retry`);
+        }
+        continue;
+      }
 
       const { error: refundError } = await supabase!
         .from("creator_sale_refunds")
