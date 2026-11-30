@@ -81,7 +81,6 @@
 
         <nav class="cp-tabs" role="tablist" aria-label="Creator portal sections">
           <button class="cp-tab" role="tab" id="tab-overview" aria-controls="panel-overview" data-tab="overview">Overview</button>
-          <button class="cp-tab" role="tab" id="tab-sales" aria-controls="panel-sales" data-tab="sales">Sales</button>
           <button class="cp-tab" role="tab" id="tab-payouts" aria-controls="panel-payouts" data-tab="payouts">Payouts</button>
           <button class="cp-tab" role="tab" id="tab-settings" aria-controls="panel-settings" data-tab="settings">Payment settings</button>
         </nav>
@@ -92,38 +91,16 @@
           <div class="cp-stats" id="cpStats"></div>
           <div class="cp-panel">
             <div class="cp-panel-head">
-              <div><h2>Your pins</h2><p>Lifetime sales for each of your pins.</p></div>
+              <div><h2>Your pins</h2><p>Pins sold and estimated royalties for each of your pins.</p></div>
             </div>
             <div id="cpPins" class="cp-pins"></div>
           </div>
           <div class="cp-panel">
-            <div class="cp-panel-head">
-              <div><h2>Recent sales</h2></div>
-              <button class="cp-btn secondary small" type="button" data-goto="sales">See all sales</button>
-            </div>
-            <div class="cp-table-wrap" id="cpRecentSales"></div>
-          </div>
-        </section>
-
-        <!-- Sales -->
-        <section id="panel-sales" role="tabpanel" aria-labelledby="tab-sales" data-panel="sales" hidden>
-          <div class="cp-panel">
-            <div class="cp-panel-head">
-              <div>
-                <h2>Sales</h2>
-                <p>Every order that included your pins. Customer details stay private.</p>
-              </div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-                <label class="cp-user" for="cpPinFilter">Pin</label>
-                <select id="cpPinFilter" class="cp-select"></select>
-                <button id="cpDownload" class="cp-btn secondary small" type="button">Download CSV</button>
-              </div>
-            </div>
-            <div class="cp-table-wrap" id="cpSalesTable"></div>
-            <p id="cpSalesFootnote" class="cp-note" style="margin-top:14px">
-              Royalties are calculated on the pin price after discounts. Sales tax and shipping aren't included.
-              Refunded sales are reduced automatically. Test orders are shown but never counted.
-            </p>
+            <h2>FAQ</h2>
+            <details class="cp-faq">
+              <summary>How do I get extra pins?</summary>
+              <p>Reach out to <a id="cpFaqEmail" href="mailto:placeholder@gmail.com">placeholder@gmail.com</a> with the quantity and address information.</p>
+            </details>
           </div>
         </section>
 
@@ -184,7 +161,6 @@
             <h2>Account</h2>
             <dl class="cp-definition">
               <dt>Signed in as</dt><dd id="cpAccountEmail"></dd>
-              <dt>Royalty rate</dt><dd id="cpRoyaltyRate"></dd>
               <dt>Creator since</dt><dd id="cpJoined"></dd>
             </dl>
           </div>

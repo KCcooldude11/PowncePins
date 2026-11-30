@@ -8,9 +8,10 @@ import { json, readBody, roundCents, supabaseAdmin } from "../lib/creator";
 //   orders/paid     -> one creator_sales row per line item of a creator's pin
 //   refunds/create  -> reduces that row's net sales and royalty
 //
-// Royalties are paid on what the shopper paid for the pin itself: line price
-// times quantity minus discounts. Tax, shipping and the separate shipment fee
-// are never included (they aren't creator pins).
+// Royalties are a flat dollar amount per pin sold (creator_pins.royalty_per_pin,
+// else the creator's default), so discounts don't change them and refunded
+// pins are taken back out. Only creator pins count: tax, shipping and the
+// separate shipment fee never do. Net sales are still recorded for your books.
 
 type LineItem = {
   id: number;
@@ -89,7 +90,7 @@ export const handler: Handler = async (event) => {
 
     const { data: pins, error } = await supabase!
       .from("creator_pins")
-      .select("creator_id, shopify_product_id, title, royalty_rate, creators(royalty_rate)")
+      .select("creator_id, shopify_product_id, title, royalty_per_pin, creators(royalty_per_pin)")
       .in("shopify_product_id", productIds);
     if (error) throw error;
     if (!pins?.length) return;
@@ -103,8 +104,8 @@ export const handler: Handler = async (event) => {
         ? line.discount_allocations.reduce((sum, d) => sum + Number(d.amount), 0)
         : Number(line.total_discount || 0);
       const netSales = roundCents(Math.max(0, unitPrice * line.quantity - discount));
-      const creatorRate = (pin.creators as unknown as { royalty_rate: number } | null)?.royalty_rate ?? 0;
-      const royaltyRate = Number(pin.royalty_rate ?? creatorRate);
+      const creatorDefault = (pin.creators as unknown as { royalty_per_pin: number } | null)?.royalty_per_pin ?? 0;
+      const perPin = Number(pin.royalty_per_pin ?? creatorDefault);
       return [{
         creator_id: pin.creator_id,
         shopify_order_id: String(order.id),
@@ -116,8 +117,8 @@ export const handler: Handler = async (event) => {
         unit_price: unitPrice,
         discount: roundCents(discount),
         net_sales: netSales,
-        royalty_rate: royaltyRate,
-        royalty_amount: roundCents(netSales * royaltyRate),
+        royalty_per_pin: perPin,
+        royalty_amount: roundCents(perPin * line.quantity),
         is_preorder: (line.properties || []).some((p) => p.name === "Preorder"),
         is_test: Boolean(order.test),
         ordered_at: order.processed_at || order.created_at,
@@ -136,7 +137,7 @@ export const handler: Handler = async (event) => {
     for (const refundLine of refund.refund_line_items || []) {
       const { data: sale, error } = await supabase!
         .from("creator_sales")
-        .select("id, net_sales, royalty_rate")
+        .select("id, quantity, net_sales, royalty_per_pin")
         .eq("shopify_line_item_id", String(refundLine.line_item_id))
         .maybeSingle();
       if (error) throw error;
@@ -173,7 +174,7 @@ export const handler: Handler = async (event) => {
         .eq("sale_id", sale.id);
       if (sumError) throw sumError;
 
-      const refundedQuantity = (refunds || []).reduce((sum, r) => sum + r.quantity, 0);
+      const refundedQuantity = Math.min(sale.quantity, (refunds || []).reduce((sum, r) => sum + r.quantity, 0));
       const refundedAmount = roundCents(Math.min(
         Number(sale.net_sales),
         (refunds || []).reduce((sum, r) => sum + Number(r.amount), 0),
@@ -183,7 +184,7 @@ export const handler: Handler = async (event) => {
         .update({
           refunded_quantity: refundedQuantity,
           refunded_amount: refundedAmount,
-          royalty_amount: roundCents((Number(sale.net_sales) - refundedAmount) * Number(sale.royalty_rate)),
+          royalty_amount: roundCents(Number(sale.royalty_per_pin ?? 0) * (sale.quantity - refundedQuantity)),
           updated_at: new Date().toISOString(),
         })
         .eq("id", sale.id);

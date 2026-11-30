@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient.js';
 
-// Creator portal: sign-in, then four tabs (overview, sales, payouts, payment
+// Creator portal: sign-in, then three tabs (overview, payouts, payment
 // settings) rendered from GET /api/creator/summary.
 
 // Shown on the Payouts tab. Keep in step with the creator agreement.
@@ -31,7 +31,6 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ));
 const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
-const formatPercent = (rate) => `${Math.round(Number(rate) * 1000) / 10}%`;
 
 function show(view) {
   ['#cpLoading', '#cpSignIn', '#cpReset', '#cpNotCreator', '#cpApp'].forEach((id) => { $(id).hidden = id !== view; });
@@ -103,13 +102,9 @@ function renderAll() {
   renderAlerts();
   $('#cpStats').innerHTML = [
     stat('Pins sold', totals.units.toLocaleString('en-US')),
-    stat('Net sales', money.format(totals.netSales)),
-    stat('Royalties earned', money.format(totals.royaltiesEarned)),
-    stat('Balance owed', money.format(totals.balance), 'Paid out so far: ' + money.format(totals.paidOut), true)
+    stat('Estimated royalties earned', money.format(totals.royaltiesEarned), '', true)
   ].join('');
   renderPins();
-  $('#cpRecentSales').innerHTML = salesTable(summary.sales.slice(0, 5), { compact: true });
-  renderSalesTab();
   renderPayouts();
   renderSettings();
 }
@@ -145,82 +140,11 @@ function renderPins() {
           <h3>${escapeHtml(pin.title)}</h3>
           <dl>
             <dt>Sold</dt><dd>${pin.units.toLocaleString('en-US')}</dd>
-            <dt>Royalties</dt><dd>${money.format(pin.royalties)}</dd>
-            <dt>Rate</dt><dd>${formatPercent(pin.royaltyRate)}</dd>
+            <dt>Est. royalties</dt><dd>${money.format(pin.royalties)}</dd>
           </dl>
         </div>
       </article>`).join('')
     : '<p class="cp-empty">No pins yet.</p>';
-}
-
-function saleStatus(sale) {
-  if (sale.test) return '<span class="cp-badge">Test order</span>';
-  if (sale.refundedQuantity >= sale.quantity || (sale.refundedAmount > 0 && sale.refundedAmount >= sale.netSales)) {
-    return '<span class="cp-badge bad">Refunded</span>';
-  }
-  if (sale.refundedAmount > 0) return '<span class="cp-badge warn">Partly refunded</span>';
-  if (sale.preorder) return '<span class="cp-badge good">Preorder</span>';
-  return '<span class="cp-badge good">Sold</span>';
-}
-
-function salesTable(sales, { compact = false } = {}) {
-  if (!sales.length) return '<p class="cp-empty">No sales yet. They’ll appear here as soon as orders come in.</p>';
-  const rows = sales.map((sale) => `
-    <tr class="${sale.test ? 'is-test' : ''}">
-      <td>${formatDate(sale.orderedAt)}</td>
-      ${compact ? '' : `<td>${escapeHtml(sale.orderName || '')}</td>`}
-      <td>${escapeHtml(sale.pinTitle)}</td>
-      <td class="num">${sale.quantity}</td>
-      ${compact ? '' : `<td class="num">${money.format(sale.netSales - sale.refundedAmount)}</td>`}
-      <td class="num">${money.format(sale.royalty)}</td>
-      <td>${saleStatus(sale)}</td>
-    </tr>`).join('');
-  return `<table class="cp-table">
-    <thead><tr>
-      <th scope="col">Date</th>
-      ${compact ? '' : '<th scope="col">Order</th>'}
-      <th scope="col">Pin</th>
-      <th scope="col" class="num">Qty</th>
-      ${compact ? '' : '<th scope="col" class="num">Net sales</th>'}
-      <th scope="col" class="num">Your royalty</th>
-      <th scope="col">Status</th>
-    </tr></thead>
-    <tbody>${rows}</tbody>
-  </table>`;
-}
-
-function filteredSales() {
-  const pin = $('#cpPinFilter').value;
-  return pin ? summary.sales.filter((sale) => sale.productId === pin) : summary.sales;
-}
-
-function renderSalesTab() {
-  const filter = $('#cpPinFilter');
-  const current = filter.value;
-  filter.innerHTML = '<option value="">All pins</option>' + summary.pins
-    .map((pin) => `<option value="${escapeHtml(pin.productId)}">${escapeHtml(pin.title)}</option>`).join('');
-  filter.value = current;
-  $('#cpSalesTable').innerHTML = salesTable(filteredSales());
-  $('#cpDownload').disabled = !summary.sales.length;
-}
-
-function downloadCsv() {
-  const header = ['Date', 'Order', 'Pin', 'Quantity', 'Refunded quantity', 'Net sales', 'Refunded', 'Royalty rate', 'Royalty', 'Preorder', 'Test order'];
-  const cell = (value) => {
-    const text = String(value ?? '');
-    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-  };
-  const lines = filteredSales().map((sale) => [
-    sale.orderedAt.slice(0, 10), sale.orderName, sale.pinTitle, sale.quantity, sale.refundedQuantity,
-    sale.netSales.toFixed(2), sale.refundedAmount.toFixed(2), sale.royaltyRate, sale.royalty.toFixed(2),
-    sale.preorder ? 'yes' : 'no', sale.test ? 'yes' : 'no'
-  ].map(cell).join(','));
-  const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv' });
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `pownce-pins-sales-${new Date().toISOString().slice(0, 10)}.csv`;
-  link.click();
-  URL.revokeObjectURL(link.href);
 }
 
 function renderPayouts() {
@@ -228,7 +152,7 @@ function renderPayouts() {
   $('#cpPayoutStats').innerHTML = [
     stat('Balance owed', money.format(totals.balance), '', true),
     stat('Paid out', money.format(totals.paidOut)),
-    stat('Royalties earned', money.format(totals.royaltiesEarned))
+    stat('Estimated royalties earned', money.format(totals.royaltiesEarned))
   ].join('');
   $('#cpPayoutSchedule').textContent = PAYOUT_SCHEDULE;
   $('#cpPayoutsTable').innerHTML = payouts.length
@@ -261,7 +185,6 @@ function renderSettings() {
   $('#cpTaxStatus').innerHTML = taxLabels[creator.taxFormStatus] || taxLabels.missing;
   $('#cpTaxHelp').hidden = creator.taxFormStatus === 'verified';
   $('#cpAccountEmail').textContent = creator.accountEmail || '';
-  $('#cpRoyaltyRate').textContent = `${formatPercent(creator.royaltyRate)} of net pin sales${summary.pins.some((p) => p.royaltyRate !== creator.royaltyRate) ? ' (some pins have their own rate)' : ''}`;
   $('#cpJoined').textContent = formatDate(creator.joinedAt);
   $('#cpConfirmField').hidden = !usesPassword();
   $('#cpConfirmGoogle').hidden = usesPassword();
@@ -272,7 +195,7 @@ function renderSettings() {
 // ---------------------------------------------------------------------------
 
 function selectTab(name) {
-  const tabs = ['overview', 'sales', 'payouts', 'settings'];
+  const tabs = ['overview', 'payouts', 'settings'];
   const active = tabs.includes(name) ? name : 'overview';
   document.querySelectorAll('[data-tab]').forEach((tab) => {
     const selected = tab.dataset.tab === active;
@@ -299,8 +222,6 @@ $('.cp-tabs').addEventListener('keydown', (event) => {
   next.focus();
 });
 
-$('#cpPinFilter').addEventListener('change', () => { $('#cpSalesTable').innerHTML = salesTable(filteredSales()); });
-$('#cpDownload').addEventListener('click', downloadCsv);
 
 // ---------------------------------------------------------------------------
 // PayPal email change (needs a fresh sign-in)

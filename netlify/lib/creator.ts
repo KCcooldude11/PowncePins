@@ -47,7 +47,6 @@ export type Creator = {
   creator_id: string;
   name: string;
   email: string;
-  royalty_rate: number;
   paypal_email: string | null;
   paypal_email_updated_at: string | null;
   tax_form_status: "missing" | "received" | "verified";
@@ -57,7 +56,7 @@ export type Creator = {
 export async function getCreatorForUser(supabase: SupabaseClient, userId: string): Promise<Creator | null> {
   const { data, error } = await supabase
     .from("creators")
-    .select("creator_id, name, email, royalty_rate, paypal_email, paypal_email_updated_at, tax_form_status, joined_at")
+    .select("creator_id, name, email, paypal_email, paypal_email_updated_at, tax_form_status, joined_at")
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw error;

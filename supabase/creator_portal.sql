@@ -25,6 +25,15 @@ alter table public.creators add column if not exists paypal_email_updated_at tim
 alter table public.creators add column if not exists tax_form_status text not null default 'missing';
 alter table public.creators add column if not exists joined_at timestamptz;
 
+-- Royalties are a flat dollar amount per pin sold (royalty_rate is no longer used).
+alter table public.creators add column if not exists royalty_per_pin numeric(10,2) not null default 0;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'creators_royalty_per_pin_check') then
+    alter table public.creators add constraint creators_royalty_per_pin_check check (royalty_per_pin >= 0);
+  end if;
+end $$;
+
 -- Old portal stored its own password hashes; Supabase Auth handles that now.
 do $$
 begin
@@ -54,10 +63,11 @@ create table if not exists public.creator_pins (
   site_product_id text,                      -- id in script.js, e.g. 'p004'
   title text not null,
   image_url text,
-  royalty_rate numeric(7,4) check (royalty_rate is null or (royalty_rate >= 0 and royalty_rate <= 1)), -- null = creator's default
+  royalty_rate numeric(7,4) check (royalty_rate is null or (royalty_rate >= 0 and royalty_rate <= 1)), -- unused (old % model)
   created_at timestamptz not null default now()
 );
 create index if not exists creator_pins_creator_idx on public.creator_pins(creator_id);
+alter table public.creator_pins add column if not exists royalty_per_pin numeric(10,2) check (royalty_per_pin is null or royalty_per_pin >= 0); -- null = creator's default
 
 -- ---------------------------------------------------------------------------
 -- One-time invite links
@@ -89,14 +99,16 @@ create table if not exists public.creator_sales (
   net_sales numeric(12,2) not null,          -- unit_price * quantity - discount (no tax or shipping)
   refunded_quantity integer not null default 0,
   refunded_amount numeric(12,2) not null default 0,
-  royalty_rate numeric(7,4) not null,        -- rate at the time of sale
-  royalty_amount numeric(12,2) not null,     -- royalty_rate * (net_sales - refunded_amount)
+  royalty_rate numeric(7,4),                 -- unused (old % model)
+  royalty_amount numeric(12,2) not null,     -- royalty_per_pin * (quantity - refunded_quantity)
   is_preorder boolean not null default false,
   is_test boolean not null default false,
   ordered_at timestamptz not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.creator_sales alter column royalty_rate drop not null;
+alter table public.creator_sales add column if not exists royalty_per_pin numeric(10,2); -- amount per pin at the time of sale
 create index if not exists creator_sales_creator_idx on public.creator_sales(creator_id, ordered_at desc);
 
 create table if not exists public.creator_sale_refunds (
@@ -147,12 +159,14 @@ alter table public.creator_settings_log enable row level security;
 -- ---------------------------------------------------------------------------
 
 -- Creates (or updates) a creator and returns a one-time signup link, valid 14 days.
---   select public.create_creator_invite('rachel', 'Rachel', 'rachel@example.com', 0.10);
-create or replace function public.create_creator_invite(
+--   select public.create_creator_invite('rachel', 'Rachel', 'rachel@example.com', 2.00);
+-- The last value is their royalty in dollars per pin sold (leave it out to keep the current amount).
+drop function if exists public.create_creator_invite(text, text, text, numeric);
+create function public.create_creator_invite(
   p_creator_id text,
   p_name text,
   p_email text,
-  p_royalty_rate numeric default 0.10
+  p_royalty_per_pin numeric default null
 ) returns text
 language plpgsql
 security definer
@@ -161,10 +175,12 @@ as $$
 declare
   v_token text := encode(gen_random_bytes(24), 'hex');
 begin
-  insert into public.creators (creator_id, name, email, royalty_rate)
-  values (p_creator_id, p_name, lower(trim(p_email)), p_royalty_rate)
+  insert into public.creators (creator_id, name, email, royalty_per_pin)
+  values (p_creator_id, p_name, lower(trim(p_email)), coalesce(p_royalty_per_pin, 0))
   on conflict (creator_id) do update
-    set name = excluded.name, email = excluded.email, royalty_rate = excluded.royalty_rate;
+    set name = excluded.name,
+        email = excluded.email,
+        royalty_per_pin = coalesce(p_royalty_per_pin, public.creators.royalty_per_pin);
 
   -- A new link replaces any unused older ones.
   delete from public.creator_invites where creator_id = p_creator_id and used_at is null;
@@ -178,23 +194,25 @@ $$;
 
 -- Links a Shopify product to a creator.
 --   select public.assign_creator_pin('rachel', '10426170474658', 'p003', 'Salem Character Pin', 'https://powncepins.netlify.app/assets/pins/salem.png');
-create or replace function public.assign_creator_pin(
+-- Add a dollar amount as the 6th value to pay a different royalty for this one pin.
+drop function if exists public.assign_creator_pin(text, text, text, text, text, numeric);
+create function public.assign_creator_pin(
   p_creator_id text,
   p_shopify_product_id text,
   p_site_product_id text,
   p_title text,
   p_image_url text default null,
-  p_royalty_rate numeric default null
+  p_royalty_per_pin numeric default null
 ) returns void
 language sql
 security definer
 set search_path = public
 as $$
-  insert into public.creator_pins (creator_id, shopify_product_id, site_product_id, title, image_url, royalty_rate)
-  values (p_creator_id, p_shopify_product_id, p_site_product_id, p_title, p_image_url, p_royalty_rate)
+  insert into public.creator_pins (creator_id, shopify_product_id, site_product_id, title, image_url, royalty_per_pin)
+  values (p_creator_id, p_shopify_product_id, p_site_product_id, p_title, p_image_url, p_royalty_per_pin)
   on conflict (shopify_product_id) do update
     set creator_id = excluded.creator_id, site_product_id = excluded.site_product_id,
-        title = excluded.title, image_url = excluded.image_url, royalty_rate = excluded.royalty_rate;
+        title = excluded.title, image_url = excluded.image_url, royalty_per_pin = excluded.royalty_per_pin;
 $$;
 
 -- Records a payout you sent.

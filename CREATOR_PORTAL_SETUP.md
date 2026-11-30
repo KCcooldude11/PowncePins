@@ -3,12 +3,13 @@
 Creators get an invite link by email, create an account, and then sign in at
 `https://powncepins.netlify.app/creator-portal.html` to see:
 
-- **Overview**: pins sold, net sales, royalties earned, balance owed, each pin's totals, recent sales
-- **Sales**: every order with their pins (date, order number, pin, quantity, net sales, royalty, status), filter by pin, download CSV
+- **Overview**: pins sold, estimated royalties earned, each pin's totals, and an FAQ
 - **Payouts**: balance owed and payout history
 - **Payment settings**: PayPal email (changing it needs their password again; every change is logged), tax form status
 
-Customer names and addresses are never stored or shown.
+Creators never see individual orders or customer details.
+
+The FAQ answer's email address lives in `creator-portal.html` (search for `placeholder@gmail.com`).
 
 ## How it fits together
 
@@ -22,15 +23,16 @@ Customer names and addresses are never stored or shown.
 | `creator-portal.html` / `.js` | The portal |
 | `creator-join.html` / `.js` | Invite page |
 
-Royalty = royalty rate × (pin price × quantity − discounts − refunds).
-Tax, shipping and the separate shipment fee are never included. Test orders
-show in the portal with a "Test order" label but never count toward totals.
+Royalty = a dollar amount per pin × (pins sold − pins refunded). Discounts
+don't change it. Tax, shipping and the separate shipment fee are never
+included. Test orders are recorded but never counted.
 
 ## One-time setup
 
 ### 1. Database (Supabase)
 Supabase dashboard → **SQL Editor** → paste all of `supabase/creator_portal.sql` → **Run**.
-It's safe to run again later.
+It's safe to run again, and you need to re-run it whenever this file changes
+(for example the switch to dollars per pin).
 
 ### 2. Sign-in redirect URLs (Supabase)
 **Authentication → URL Configuration → Redirect URLs**, add:
@@ -65,10 +67,15 @@ Orders placed before the webhooks existed aren't recorded.
 
 ### Invite a creator
 ```sql
-select public.create_creator_invite('rachel', 'Rachel', 'rachel@example.com', 0.10);
+select public.create_creator_invite('rachel', 'Rachel', 'rachel@example.com', 2.00);
 ```
 - `'rachel'`: a short id you choose (lowercase, no spaces)
-- `0.10`: their royalty rate (10%)
+- `2.00`: their royalty in dollars per pin sold. Leave it out to keep their current amount.
+
+To change a creator's amount later (only affects future sales):
+```sql
+update public.creators set royalty_per_pin = 2.50 where creator_id = 'rachel';
+```
 
 It returns a link. Email it to the creator. It works once and expires in 14
 days; running it again makes a fresh link and cancels the old one.
@@ -78,7 +85,7 @@ days; running it again makes a fresh link and cancels the old one.
 select public.assign_creator_pin('rachel', '10426170474658', 'p003', 'Salem Character Pin',
   'https://powncepins.netlify.app/assets/pins/salem.png');
 ```
-Add a 6th argument (e.g. `0.12`) to give one pin its own royalty rate.
+Add a 6th value (e.g. `3.00`) to pay a different dollar amount for that one pin.
 
 Current Shopify product ids:
 
