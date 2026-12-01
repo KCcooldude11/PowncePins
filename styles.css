@@ -2666,3 +2666,117 @@ body.content-page .panel {
   font-size: 0.95em;
   color: var(--muted);
 }
+
+/* ------------------------------------------------------------------ */
+/* Preorder countdowns                                                 */
+/* ------------------------------------------------------------------ */
+
+/* Badge on each card's artwork (Youtooz-style "Gone in" pill) */
+.pin-countdown {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #e03f76;
+  color: #fff;
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  border: 2px solid #fff;
+  pointer-events: none;
+}
+
+.pin-countdown:empty { display: none; }
+.pin-countdown.is-open { background: #5b3fa8; }
+.pin-countdown.is-urgent { background: #b4442f; }
+.pin-countdown.is-closed { background: #6f6a63; }
+
+/* Big panel in the product pop-up */
+.countdown-panel {
+  margin: 0.75rem 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #2b1d12;
+  background: #fff;
+}
+
+.countdown-panel-title {
+  margin: 0;
+  padding: 12px 14px 8px;
+  background: #e03f76;
+  color: #fff;
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.countdown-panel.is-open .countdown-panel-title,
+.countdown-panel.is-open .countdown-tiles { background: #5b3fa8; }
+
+.countdown-tiles {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px 14px;
+  background: #e03f76;
+}
+
+.countdown-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: #fff;
+}
+
+.countdown-tile span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 58px;
+  border-radius: 8px;
+  background: #2b1d12;
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-size: 1.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown-tile small {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.countdown-ship {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  border-top: 2px dashed #f4c0d1;
+}
+
+.countdown-ship span {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6f5038;
+}
+
+.countdown-ship strong {
+  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-weight: 400;
+  font-size: 1.3rem;
+  color: #e03f76;
+}
+
+@media (max-width: 420px) {
+  .countdown-tile span { width: 44px; height: 50px; font-size: 1.5rem; }
+  .pin-countdown { font-size: 0.72rem; padding: 4px 10px; }
+}

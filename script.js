@@ -17,47 +17,8 @@ const PRODUCTS = [
     needsBacker: false
   },
   {
-    id: 'p001',
-    name: 'Orange Character Pin',
-    category: 'Character Pins',
-    price: 20,
-    stock: 22,
-    image: 'assets/pins/orange.webp',
-    featured: true,
-    description: '',
-    newDrop: true,
-    pinNumber: '001',
-    characterName: 'Orange'
-  },
-  {
-    id: 'p002',
-    name: 'Orchard Enamel Pin',
-    category: 'Character Pins',
-    price: 18,
-    stock: 0,
-    image: 'assets/pins/orchard.webp',
-    featured: true,
-    description: '',
-    newDrop: true,
-    pinNumber: '002',
-    characterName: 'Orchard'
-  },
-  {
-    id: 'p003',
-    name: 'Salem Character Pin',
-    category: 'Character Pins',
-    price: 18,
-    stock: 25,
-    image: 'assets/pins/salem.webp',
-    description: '',
-    featured: true,
-    newDrop: true,
-    pinNumber: '003',
-    characterName: 'Salem'
-  },
-  {
     id: 'p004',
-    name: 'Apple Enamel Pin',
+    name: 'Apple',
     category: 'Character Pins',
     price: 20,
     stock: 10,
@@ -70,7 +31,7 @@ const PRODUCTS = [
   },
   {
     id: 'p006',
-    name: 'Inuu #002',
+    name: 'Inuu',
     category: 'Character Pins',
     price: 20,
     stock: 100,
@@ -84,14 +45,13 @@ const PRODUCTS = [
 ];
 
 // Retired pins: shown as Sold Out with a "Bring it back" button.
-const SOLD_OUT_PRODUCT_IDS = new Set(['p000', 'p002']);
+const SOLD_OUT_PRODUCT_IDS = new Set(['p000']);
 
 // NOTE: Checkout links and creator metadata loaders removed to restore
 // previous stable rendering (these were added for Shopify/creator features).
 
 
 const BRING_BACK_CAMPAIGN_MAP = {
-  p002: 'orchard-guild',
   p004: 'apple-core'
 };
 
@@ -226,6 +186,115 @@ function preorderNoteHtml(product) {
   }
   if (preorder.shipDate && preorder.state !== 'closed') parts.push(`Ships by ${formatShipDate(preorder.shipDate)}`);
   return `<p class="preorder-note preorder-${preorder.state}">${parts.join(' · ')}</p>`;
+}
+
+// ---------------------------------------------------------------------------
+// Preorder countdowns
+//   card badge:  "Closes in 4d 12:03:22" / "Opens in 95d 04:10:00"
+//                turns red as "Last day · 05:12:09" in the final 24 hours
+//   pop-up panel: big Days / Hours / Mins / Secs tiles plus the ship-by date
+// Times come from the Shopify preorder dates (see getPreorder).
+// ---------------------------------------------------------------------------
+
+function countdownTarget(product) {
+  const preorder = getPreorder(product);
+  if (!preorder) return null;
+  if (preorder.state === 'open' && preorder.endsAt) return { kind: 'close', at: preorder.endsAt, preorder };
+  if (preorder.state === 'upcoming' && preorder.startsAt) return { kind: 'open', at: preorder.startsAt, preorder };
+  return null;
+}
+
+function countdownParts(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return {
+    days: Math.floor(total / 86400),
+    hours: Math.floor((total % 86400) / 3600),
+    mins: Math.floor((total % 3600) / 60),
+    secs: total % 60
+  };
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// "December 5, 11:59 PM PST"
+function formatWindowDateTime(dateTime) {
+  return new Date(dateTime).toLocaleString('en-US', {
+    timeZone: 'America/Los_Angeles', month: 'long', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short'
+  }).replace(' at ', ', ');
+}
+
+function badgeText(at, kind, now = Date.now()) {
+  const remain = new Date(at).getTime() - now;
+  const t = countdownParts(remain);
+  const clock = `${pad2(t.hours)}:${pad2(t.mins)}:${pad2(t.secs)}`;
+  const urgent = kind === 'close' && remain > 0 && remain < 24 * 3600 * 1000;
+  if (remain <= 0) return { text: kind === 'close' ? 'Preorder closed' : 'Open now', urgent: false };
+  if (urgent) return { text: `Last day \u00b7 ${clock}`, urgent };
+  const label = kind === 'close' ? 'Closes in' : 'Opens in';
+  return { text: t.days > 0 ? `${label} ${t.days}d ${clock}` : `${label} ${clock}`, urgent };
+}
+
+function countdownBadgeHtml(product) {
+  const preorder = getPreorder(product);
+  if (preorder && preorder.state === 'closed') {
+    return '<span class="pin-countdown is-closed">Preorder closed</span>';
+  }
+  const target = countdownTarget(product);
+  if (!target) return '';
+  const initial = badgeText(target.at, target.kind);
+  return `<span class="pin-countdown is-${target.kind}${initial.urgent ? ' is-urgent' : ''}" data-countdown-at="${target.at}" data-countdown-kind="${target.kind}" data-countdown-style="badge" aria-live="off">${initial.text}</span>`;
+}
+
+function countdownPanelHtml(product) {
+  const target = countdownTarget(product);
+  if (!target) return '';
+  const heading = target.kind === 'close'
+    ? `Preorder closes ${formatWindowDateTime(target.at)}`
+    : `Preorders open ${formatWindowDateTime(target.at)}`;
+  const ship = target.preorder.shipDate
+    ? `<div class="countdown-ship"><span>Preorder item · estimated shipping</span><strong>By ${formatShipDate(target.preorder.shipDate)}</strong></div>`
+    : '';
+  return `
+    <div class="countdown-panel is-${target.kind}">
+      <p class="countdown-panel-title">${heading}</p>
+      <div class="countdown-tiles" data-countdown-at="${target.at}" data-countdown-kind="${target.kind}" data-countdown-style="tiles" role="timer"></div>
+      ${ship}
+    </div>`;
+}
+
+function updateCountdowns() {
+  const now = Date.now();
+  document.querySelectorAll('[data-countdown-at]').forEach((el) => {
+    const remain = new Date(el.dataset.countdownAt).getTime() - now;
+    const kind = el.dataset.countdownKind;
+    if (remain > 0) el.dataset.countdownLive = '1';
+
+    // The window just opened or closed while the page was open: reload once so
+    // buttons, sections and badges all switch over together.
+    if (remain <= 0 && el.dataset.countdownLive === '1' && !window._countdownReloading) {
+      window._countdownReloading = true;
+      setTimeout(() => window.location.reload(), 1500);
+    }
+
+    const t = countdownParts(remain);
+    if (el.dataset.countdownStyle === 'tiles') {
+      el.innerHTML = [['Days', t.days], ['Hours', t.hours], ['Mins', t.mins], ['Secs', t.secs]]
+        .map(([label, value]) => `<div class="countdown-tile"><span>${pad2(value)}</span><small>${label}</small></div>`)
+        .join('');
+      return;
+    }
+
+    const badge = badgeText(el.dataset.countdownAt, kind, now);
+    el.classList.toggle('is-urgent', badge.urgent);
+    el.textContent = badge.text;
+  });
+}
+
+function startCountdowns() {
+  if (window._countdownInterval) clearInterval(window._countdownInterval);
+  updateCountdowns();
+  window._countdownInterval = setInterval(updateCountdowns, 1000);
 }
 
 // Load drop schedule data (drops.json)
@@ -552,9 +621,10 @@ function productCard(product, isComingSoon = false) {
       <div class="art">
         ${backer ? `<img class="product-backer" src="${backer}" alt="" aria-hidden="true" />` : ''}
         <img class="pin-img" src="${product.image}" alt="${product.name}" loading="lazy" />
+        ${countdownBadgeHtml(product)}
         ${(document.body && document.body.classList.contains('collection-page') && product.pinNumber) ? `
           <div class="pin-overlay">
-            <span class="pin-number">${product.pinNumber}</span>
+            <span class="pin-number">#${product.pinNumber}</span>
           </div>
         ` : ''}
       </div>
@@ -670,13 +740,26 @@ function renderHomeSections() {
     featuredRoot.innerHTML = featured.map((product) => productCard(product)).join('');
   }
 
+  // Selling now: anything you can buy right now (in stock or an open preorder).
+  // Upcoming: preorders that haven't opened yet. Both come from live Shopify data.
+  const sellingNow = PRODUCTS.filter((product) => {
+    const preorder = getPreorder(product);
+    return !isSoldOut(product) && (!preorder || preorder.state === 'open');
+  });
+  const upcoming = PRODUCTS
+    .filter((product) => getPreorder(product) && getPreorder(product).state === 'upcoming')
+    .sort((a, b) => new Date(getPreorder(a).startsAt || 0) - new Date(getPreorder(b).startsAt || 0));
+
   if (newestRoot) {
-    // Presale view: simplified card showing only title and countdown
-    newestRoot.innerHTML = newest.map(product => presaleCard(product)).join('');
+    newestRoot.innerHTML = sellingNow.length
+      ? sellingNow.map((product) => productCard(product)).join('')
+      : '<p class="lead">Nothing is on sale right now. Check out the upcoming pins below.</p>';
   }
 
   if (newestRoot2) {
-    newestRoot2.innerHTML = newest.map(product => productCard(product, true)).join('');
+    newestRoot2.innerHTML = upcoming.length
+      ? upcoming.map((product) => productCard(product)).join('')
+      : '<p class="lead">New pins are on the way. Check back soon.</p>';
   }
 
   if (tiersRoot) {
@@ -763,7 +846,7 @@ function renderCollection() {
 
 
   const storyIds = ['p000'];
-  const characterIds = ['p001', 'p002', 'p003', 'p004', 'p006'];
+  const characterIds = ['p004', 'p006'];
   let currentTab = 'story';
 
   function renderTab(tab) {
@@ -791,9 +874,6 @@ function renderCollection() {
   function setupCarouselModals() {
     const storyCard = collectionRoot.querySelector('[data-story-pin="true"]');
     const appleCard = collectionRoot.querySelector('[data-product-id="p004"]');
-    const orangeCard = collectionRoot.querySelector('[data-product-id="p001"]');
-    const orchardCard = collectionRoot.querySelector('[data-product-id="p002"]');
-    const salemCard = collectionRoot.querySelector('[data-product-id="p003"]');
     const inuuCard = collectionRoot.querySelector('[data-product-id="p006"]');
     const storyModal = document.getElementById('storyModal');
     const current = document.getElementById('imgCurrent');
@@ -862,8 +942,13 @@ function renderCollection() {
         }
         const oldNote = modalInfo.querySelector('.preorder-note');
         if (oldNote) oldNote.remove();
+        const oldPanel = modalInfo.querySelector('.countdown-panel');
+        if (oldPanel) oldPanel.remove();
         const noteHtml = preorderNoteHtml(product);
         if (noteHtml && stock) stock.insertAdjacentHTML('beforebegin', noteHtml);
+        const panelHtml = countdownPanelHtml(product);
+        if (panelHtml && stock) stock.insertAdjacentHTML('beforebegin', panelHtml);
+        updateCountdowns();
       }
 
       storyModal.removeAttribute('hidden');
@@ -938,57 +1023,6 @@ function renderCollection() {
             alt: 'Apple Character Card (Back)'
           }
         ], PRODUCTS.find(p => p.id === 'p004'));
-      };
-    }
-
-    // Orange pin modal
-    if (orangeCard && storyModal && current && next && carouselNext && carouselPrev && storyModalClose) {
-      orangeCard.style.cursor = 'pointer';
-      orangeCard.onclick = () => {
-        openCarouselModal([
-          {
-            src: 'assets/pins/orange.webp',
-            alt: 'Limited Edition Orange Enamel Pin'
-          },
-          {
-            src: 'assets/pins/cards/AppleCharacterCardFront.webp',
-            alt: 'Character Card (Front)'
-          }
-        ], PRODUCTS.find(p => p.id === 'p001'));
-      };
-    }
-
-    // Orchard pin modal
-    if (orchardCard && storyModal && current && next && carouselNext && carouselPrev && storyModalClose) {
-      orchardCard.style.cursor = 'pointer';
-      orchardCard.onclick = () => {
-        openCarouselModal([
-          {
-            src: 'assets/pins/orchard.webp',
-            alt: 'Limited Edition Orchard Enamel Pin'
-          },
-          {
-            src: 'assets/pins/cards/AppleCharacterCardFront.webp',
-            alt: 'Character Card (Front)'
-          }
-        ], PRODUCTS.find(p => p.id === 'p002'));
-      };
-    }
-
-    // Salem pin modal
-    if (salemCard && storyModal && current && next && carouselNext && carouselPrev && storyModalClose) {
-      salemCard.style.cursor = 'pointer';
-      salemCard.onclick = () => {
-        openCarouselModal([
-          {
-            src: 'assets/pins/salem.webp',
-            alt: 'Limited Edition Salem Enamel Pin'
-          },
-          {
-            src: 'assets/pins/cards/AppleCharacterCardFront.webp',
-            alt: 'Character Card (Front)'
-          }
-        ], PRODUCTS.find(p => p.id === 'p003'));
       };
     }
 
@@ -1528,6 +1562,7 @@ async function initShopIntegration() {
   }
   // Start timers after rendering elements
   startDropTimers();
+  startCountdowns();
 }
 
 if (document.readyState === 'loading') {
