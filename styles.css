@@ -1494,11 +1494,6 @@ textarea {
   filter: drop-shadow(0 10px 0 #00000033);
 }
 
-/* Move Rankless Story Enamel Pin (p000) image down a bit */
-.card[data-product-id='p000'] .art img {
-  position: relative;
-  top: 18px;
-}
 .card[data-product-id='p000'] .art::before {
   background-image: url('assets/CharacterBacker2.webp');
 }

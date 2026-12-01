@@ -19,6 +19,12 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 QUALITY = 90  # visually identical to the PNG for flat-colour illustration
 
+# Nudges (in output pixels) that put a drawing's visual centre in the middle
+# of its image, so pins sit centred on their cards.
+SHIFTS = {
+    "assets/pins/POWNCE001.png": (0, 10),
+}
+
 JOBS = [
     # (file, max longest side or None to keep size, lossless)
     ("assets/pins/POWNCE001.png", 1200, False),
@@ -48,6 +54,12 @@ def convert(rel: str, max_side: int | None, lossless: bool) -> tuple[int, int, t
         if max_side and max(im.size) > max_side:
             scale = max_side / max(im.size)
             im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+        dx, dy = SHIFTS.get(rel, (0, 0))
+        if dx or dy:
+            im = im.convert("RGBA")
+            moved = Image.new("RGBA", im.size, (0, 0, 0, 0))
+            moved.paste(im, (dx, dy), im)
+            im = moved
         if lossless:
             im.save(dst, "WEBP", lossless=True, quality=100, method=6)
         else:
