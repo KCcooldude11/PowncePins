@@ -3036,3 +3036,117 @@ body {
 @media (max-width: 420px) {
   .jelly-countdown { font-size: 2rem; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Pop-up countdown + close button: same ink style as the rest of the  */
+/* site (3px black border, hard black offset shadow, press on tap).    */
+/* ------------------------------------------------------------------ */
+.countdown-panel {
+  border: 3px solid #000;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.countdown-panel-title {
+  background: var(--primary);
+  color: #fff8ef;
+  border-bottom: 3px solid #000;
+}
+
+.countdown-panel.is-open .countdown-panel-title {
+  background: #628120;
+}
+
+.jelly-digit {
+  -webkit-text-stroke-color: #000;
+}
+
+.jelly-sep {
+  color: #000;
+}
+
+.story-modal .story-modal-close {
+  border: 3px solid #000;
+  box-shadow: 3px 3px 0 #000;
+  background: #fff;
+  color: #000;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.story-modal .story-modal-close:hover,
+.story-modal .story-modal-close:focus-visible {
+  background: var(--primary);
+  color: #fff8ef;
+}
+
+.story-modal .story-modal-close:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #000;
+}
+
+/* Phones: the pop-up fills the screen height and the picture takes only
+   the space left over, so the details, countdown and button always fit
+   without scrolling. (Very short screens can still scroll as a fallback.) */
+@media (max-width: 767px) {
+  .story-modal {
+    padding: 10px 0;
+  }
+
+  .story-modal-content {
+    height: calc(100vh - 20px);
+    height: calc(100dvh - 20px);
+    padding: 0.9rem 0.9rem 0.9rem;
+    overflow-y: auto;
+  }
+
+  .story-modal-content .story-carousel {
+    flex: 1 1 0;
+    min-height: 130px;
+    width: 100%;
+  }
+
+  .story-modal-content .carousel-img-frame {
+    height: 100%;
+    max-height: none;
+  }
+
+  .story-modal-content .modal-product-info {
+    flex: none;
+    margin-top: 0.35rem;
+  }
+
+  .modal-product-info .product-title {
+    font-size: 1.35rem;
+    margin: 0 0 0.25rem;
+  }
+
+  .modal-product-info .product-meta-row {
+    margin: 0 0 0.35rem;
+  }
+
+  .modal-product-info .countdown-panel {
+    margin: 0.4rem 0 0.7rem;
+  }
+
+  .countdown-panel-title {
+    padding: 7px 10px;
+    font-size: 0.85rem;
+  }
+
+  .jelly-countdown {
+    font-size: 1.9rem;
+    padding: 8px 6px 6px;
+  }
+
+  .countdown-ship {
+    padding: 6px 12px 8px;
+  }
+
+  .countdown-ship strong {
+    font-size: 1.05rem;
+  }
+
+  .modal-product-info .btn.full {
+    padding: 0.55rem 0.9rem;
+  }
+}

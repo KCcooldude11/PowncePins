@@ -5,9 +5,10 @@ const PRODUCTS = [
   {
     id: 'p000',
     name: 'Rankless Story Enamel Pin',
+    collectionName: 'Rankless',
     category: 'Story Pins',
     price: 40,
-    stock: 0,
+    stock: 100,
     image: 'assets/pins/POWNCE001.webp',
     featured: true,
     description: 'Rankless is a graphic novel. This is the March Pick.',
@@ -15,19 +16,6 @@ const PRODUCTS = [
     pinNumber: '001',
     storyName: 'Rankless',
     needsBacker: false
-  },
-  {
-    id: 'p004',
-    name: 'Apple',
-    category: 'Character Pins',
-    price: 20,
-    stock: 10,
-    image: 'assets/pins/apple-001.webp',
-    featured: true,
-    description: '',
-    newDrop: true,
-    pinNumber: '001',
-    characterName: 'Apple'
   },
   {
     id: 'p006',
@@ -39,13 +27,26 @@ const PRODUCTS = [
     featured: true,
     description: '',
     newDrop: true,
-    pinNumber: '002',
+    pinNumber: '001',
     characterName: 'Inuu'
+  },
+  {
+    id: 'p004',
+    name: 'Apple',
+    category: 'Character Pins',
+    price: 20,
+    stock: 10,
+    image: 'assets/pins/apple-001.webp',
+    featured: true,
+    description: '',
+    newDrop: true,
+    pinNumber: '002',
+    characterName: 'Apple'
   }
 ];
 
 // Retired pins: shown as Sold Out with a "Bring it back" button.
-const SOLD_OUT_PRODUCT_IDS = new Set(['p000']);
+const SOLD_OUT_PRODUCT_IDS = new Set([]);
 
 // NOTE: Checkout links and creator metadata loaders removed to restore
 // previous stable rendering (these were added for Shopify/creator features).
@@ -659,7 +660,7 @@ function productCard(product, isComingSoon = false) {
         document.body && document.body.classList.contains('collection-page')
           ? `
             <div class="card-body">
-              <h3>${product.name}</h3>
+              <h3>${product.collectionName || product.name}</h3>
             </div>
           `
           : isComingSoon
@@ -943,7 +944,7 @@ function renderCollection() {
 
 
   const storyIds = ['p000'];
-  const characterIds = ['p004', 'p006'];
+  const characterIds = ['p006', 'p004'];
   let currentTab = 'story';
 
   function renderTab(tab) {
@@ -1011,7 +1012,7 @@ function renderCollection() {
         titleRow.innerHTML = '';
         const titleEl = document.createElement('h2');
         titleEl.className = 'product-title';
-        titleEl.textContent = product.name;
+        titleEl.textContent = product.collectionName || product.name;
         titleRow.appendChild(titleEl);
         // Add Become a Reader button if needed
         let readerBtn = null;
@@ -1041,9 +1042,11 @@ function renderCollection() {
         if (oldNote) oldNote.remove();
         const oldPanel = modalInfo.querySelector('.countdown-panel');
         if (oldPanel) oldPanel.remove();
-        const noteHtml = preorderNoteHtml(product);
-        if (noteHtml && stock) stock.insertAdjacentHTML('beforebegin', noteHtml);
+        // The countdown panel already shows the close/open and ship dates, so the
+        // one-line preorder note is only used when there's no panel.
         const panelHtml = countdownPanelHtml(product);
+        const noteHtml = panelHtml ? '' : preorderNoteHtml(product);
+        if (noteHtml && stock) stock.insertAdjacentHTML('beforebegin', noteHtml);
         if (panelHtml && stock) stock.insertAdjacentHTML('beforebegin', panelHtml);
         updateCountdowns();
       }
