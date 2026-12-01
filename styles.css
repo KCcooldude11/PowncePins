@@ -2942,3 +2942,90 @@ body {
 .home-main .card[data-product-id='p000'] .art::before {
   background-image: url('assets/GreenBackerNoSwoosh.webp');
 }
+
+/* ------------------------------------------------------------------ */
+/* Jelly countdown (Collection pop-up panel)                           */
+/* Each digit sits in a fixed-width slot (Digitalt's widest digit is   */
+/* ~0.52em) so the row never shifts; changed digits do a soft hop.     */
+/* ------------------------------------------------------------------ */
+.jelly-countdown {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 14px 10px 10px;
+  background: #fff;
+  font-size: 2.6rem;
+}
+
+.jelly-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.jelly-digits {
+  display: flex;
+  align-items: flex-end;
+  height: 1.15em;
+}
+
+.jelly-slot {
+  display: inline-flex;
+  justify-content: center;
+  width: 0.58em;
+}
+
+.jelly-digit {
+  display: inline-block;
+  font-family: 'Digitalt', 'Nunito', sans-serif;
+  line-height: 1.05;
+  color: #ff4987;
+  -webkit-text-stroke: 1.5px #2b1d12;
+  transform-origin: 50% 100%;
+}
+
+.countdown-panel.is-open .jelly-digit {
+  color: #8bb02f;
+}
+
+.jelly-unit small {
+  margin-top: 4px;
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6f5038;
+}
+
+.jelly-sep {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.32em;
+  height: 1.15em;
+  font-family: 'Digitalt', 'Nunito', sans-serif;
+  font-size: 0.8em;
+  color: #2b1d12;
+}
+
+.jelly-digit.is-hopping {
+  animation: jellyHop 0.55s both;
+}
+
+@keyframes jellyHop {
+  0% { transform: none; }
+  15% { transform: scale(1.08, 0.9); }
+  45% { transform: translateY(-8px) scale(0.96, 1.05); }
+  75% { transform: translateY(0) scale(1.07, 0.92); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jelly-digit.is-hopping { animation: none; }
+}
+
+@media (max-width: 420px) {
+  .jelly-countdown { font-size: 2rem; }
+}

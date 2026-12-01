@@ -258,9 +258,37 @@ function countdownPanelHtml(product) {
   return `
     <div class="countdown-panel is-${target.kind}">
       <p class="countdown-panel-title">${heading}</p>
-      <div class="countdown-tiles" data-countdown-at="${target.at}" data-countdown-kind="${target.kind}" data-countdown-style="tiles" role="timer"></div>
+      <div class="jelly-countdown" data-countdown-at="${target.at}" data-countdown-kind="${target.kind}" data-countdown-style="jelly" role="timer"></div>
       ${ship}
     </div>`;
+}
+
+const JELLY_UNITS = ['Days', 'Hours', 'Mins', 'Secs'];
+
+function renderJelly(el, t) {
+  const groups = [String(t.days).padStart(2, '0'), pad2(t.hours), pad2(t.mins), pad2(t.secs)];
+  const shape = groups.map((g) => g.length).join(',');
+  if (el.dataset.jellyShape !== shape) {
+    el.dataset.jellyShape = shape;
+    el.innerHTML = groups.map((g, i) => `
+      <div class="jelly-unit">
+        <div class="jelly-digits">${'<span class="jelly-slot"><span class="jelly-digit"></span></span>'.repeat(g.length)}</div>
+        <small>${JELLY_UNITS[i]}</small>
+      </div>`).join('<span class="jelly-sep" aria-hidden="true">:</span>');
+    el.setAttribute('aria-label', `${t.days} days, ${t.hours} hours, ${t.mins} minutes left`);
+  }
+  const digits = el.querySelectorAll('.jelly-digit');
+  groups.join('').split('').forEach((ch, i) => {
+    const digit = digits[i];
+    if (!digit || digit.textContent === ch) return;
+    const first = digit.textContent === '';
+    digit.textContent = ch;
+    if (first) return; // no hop on the first paint
+    digit.classList.remove('is-hopping');
+    void digit.offsetWidth; // restart the animation
+    digit.classList.add('is-hopping');
+  });
+  if (t.secs === 0) el.setAttribute('aria-label', `${t.days} days, ${t.hours} hours, ${t.mins} minutes left`);
 }
 
 function updateCountdowns() {
@@ -278,10 +306,8 @@ function updateCountdowns() {
     }
 
     const t = countdownParts(remain);
-    if (el.dataset.countdownStyle === 'tiles') {
-      el.innerHTML = [['Days', t.days], ['Hours', t.hours], ['Mins', t.mins], ['Secs', t.secs]]
-        .map(([label, value]) => `<div class="countdown-tile"><span>${pad2(value)}</span><small>${label}</small></div>`)
-        .join('');
+    if (el.dataset.countdownStyle === 'jelly') {
+      renderJelly(el, t);
       return;
     }
 
