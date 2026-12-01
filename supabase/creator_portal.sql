@@ -188,12 +188,12 @@ begin
   insert into public.creator_invites (creator_id, token_hash, expires_at)
   values (p_creator_id, encode(digest(v_token, 'sha256'), 'hex'), now() + interval '14 days');
 
-  return 'https://powncepins.netlify.app/creator-join.html?invite=' || v_token;
+  return 'https://powncepins.com/creator-join.html?invite=' || v_token;
 end;
 $$;
 
 -- Links a Shopify product to a creator.
---   select public.assign_creator_pin('rachel', '10426170474658', 'p003', 'Salem Character Pin', 'https://powncepins.netlify.app/assets/pins/salem.png');
+--   select public.assign_creator_pin('rachel', '10426172801186', 'p006', 'Inuu', 'https://powncepins.com/assets/pins/inuu-002.webp');
 -- Add a dollar amount as the 6th value to pay a different royalty for this one pin.
 drop function if exists public.assign_creator_pin(text, text, text, text, text, numeric);
 create function public.assign_creator_pin(

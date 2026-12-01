@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Handler } from "@netlify/functions";
 import { getCreatorForUser, getUser, json, parseJson, supabaseAdmin } from "../lib/creator";
 
-// Invite links: https://powncepins.netlify.app/creator-join.html?invite=<token>
+// Invite links: https://powncepins.com/creator-join.html?invite=<token>
 //   GET  /api/creator/invite?invite=<token>  -> who the invite is for (to greet them)
 //   POST /api/creator/invite {invite}         -> link the signed-in account to that creator
 // Tokens are created in SQL with create_creator_invite(); only their sha256 is stored.

@@ -1,7 +1,7 @@
 # Creator portal setup
 
 Creators get an invite link by email, create an account, and then sign in at
-`https://powncepins.netlify.app/creator-portal.html` to see:
+`https://powncepins.com/creator-portal.html` to see:
 
 - **Overview**: pins sold, estimated royalties earned, each pin's totals, and an FAQ
 - **Payouts**: balance owed and payout history
@@ -37,8 +37,8 @@ It's safe to run again, and you need to re-run it whenever this file changes
 ### 2. Sign-in redirect URLs (Supabase)
 **Authentication → URL Configuration → Redirect URLs**, add:
 
-- `https://powncepins.netlify.app/creator-join.html**`
-- `https://powncepins.netlify.app/creator-portal.html**`
+- `https://powncepins.com/creator-join.html**`
+- `https://powncepins.com/creator-portal.html**`
 
 (Needed for email confirmation, password reset and Google sign-in to come back to the right page.)
 
@@ -54,8 +54,8 @@ Shopify admin → **Settings → Notifications → Webhooks** → **Create webho
 
 | Event | Format | URL |
 | --- | --- | --- |
-| Order payment | JSON | `https://powncepins.netlify.app/api/shopify/webhook` |
-| Refund create | JSON | `https://powncepins.netlify.app/api/shopify/webhook` |
+| Order payment | JSON | `https://powncepins.com/api/shopify/webhook` |
+| Refund create | JSON | `https://powncepins.com/api/shopify/webhook` |
 
 Use the newest API version offered. Under the webhook list Shopify shows
 "Your webhooks will be signed with …". Copy that value into Netlify as
@@ -82,8 +82,8 @@ days; running it again makes a fresh link and cancels the old one.
 
 ### Connect their pins
 ```sql
-select public.assign_creator_pin('rachel', '10426170474658', 'p003', 'Salem Character Pin',
-  'https://powncepins.netlify.app/assets/pins/salem.png');
+select public.assign_creator_pin('rachel', '10426172801186', 'p006', 'Inuu',
+  'https://powncepins.com/assets/pins/inuu-002.webp');
 ```
 Add a 6th value (e.g. `3.00`) to pay a different dollar amount for that one pin.
 
@@ -91,11 +91,9 @@ Current Shopify product ids:
 
 | Pin | Site id | Shopify product id |
 | --- | --- | --- |
-| Orange Character Pin | p001 | 10426121224354 |
-| Salem Character Pin | p003 | 10426170474658 |
-| Apple Character Pin | p004 | 9328958701730 |
-| Apple #001 | p005 | 10426172735650 |
-| Inuu #002 | p006 | 10426172801186 |
+| Rankless (story pin) | p000 | 10433160052898 |
+| Inuu (#001) | p006 | 10426172801186 |
+| Apple (#002) | p004 | 9328958701730 |
 
 ### Record a payout after paying them in PayPal
 ```sql

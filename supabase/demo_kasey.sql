@@ -11,7 +11,7 @@ select public.assign_creator_pin(
   '9328958701730',
   'p004',
   'Apple Character Pin',
-  'https://powncepins.netlify.app/assets/pins/apple.png'
+  'https://powncepins.com/assets/pins/apple.png'
 );
 
 -- 3. Fake sales: 12 pins over the last month, 1 refunded -> 11 sold, $22.00 royalties
