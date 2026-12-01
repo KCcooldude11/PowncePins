@@ -718,6 +718,61 @@ function getFilteredProducts() {
   });
 }
 
+// Homepage spotlight: on desktop, when a section has only one or two pins,
+// each gets a wide feature card (art + big countdown + buttons) instead of a
+// lonely grid card. Phones and 3+ pins keep the normal cards.
+const SPOTLIGHT_QUERY = window.matchMedia('(min-width: 768px)');
+const SPOTLIGHT_MAX = 2;
+
+function spotlightCard(product) {
+  const soldOut = isSoldOut(product);
+  const panel = countdownPanelHtml(product);
+  return `
+    <article class="card spotlight" data-product-id="${product.id}">
+      <div class="art">
+        <img class="pin-img" src="${product.image}" alt="${product.name}" loading="lazy" />
+        ${product.pinNumber ? `<span class="spotlight-number">#${product.pinNumber}</span>` : ''}
+      </div>
+      <div class="card-body spotlight-body">
+        <h3 class="spotlight-title">${product.name}</h3>
+        <div class="meta">
+          <span class="tag">${product.category}</span>
+          <span class="price">${currency.format(product.price)}</span>
+        </div>
+        ${panel || preorderNoteHtml(product)}
+        ${panel ? '' : `<p class="stock ${soldOut ? 'sold-out-text' : ''}">${soldOut ? 'Sold Out' : stockText(product)}</p>`}
+        ${cardCtasHtml(product, soldOut)}
+      </div>
+    </article>
+  `;
+}
+
+function fillPinSection(root, products, emptyMessage) {
+  root.classList.remove('spotlight-grid', 'spotlight-1', 'spotlight-2');
+  if (!products.length) {
+    root.innerHTML = `<p class="lead">${emptyMessage}</p>`;
+    return;
+  }
+  if (SPOTLIGHT_QUERY.matches && products.length <= SPOTLIGHT_MAX) {
+    root.classList.add('spotlight-grid', `spotlight-${products.length}`);
+    root.innerHTML = products.map((product) => spotlightCard(product)).join('');
+    return;
+  }
+  root.innerHTML = products.map((product) => productCard(product)).join('');
+}
+
+// Switch between spotlight and normal cards when the window crosses the breakpoint.
+function onSpotlightBreakpoint() {
+  try {
+    renderHomeSections();
+    updateCountdowns();
+  } catch (e) {
+    // not the homepage
+  }
+}
+if (SPOTLIGHT_QUERY.addEventListener) SPOTLIGHT_QUERY.addEventListener('change', onSpotlightBreakpoint);
+else if (SPOTLIGHT_QUERY.addListener) SPOTLIGHT_QUERY.addListener(onSpotlightBreakpoint); // older Safari
+
 function renderHomeSections() {
   const featuredRoot = document.querySelector('#featuredGrid');
   const newestRoot = document.querySelector('#newGrid');
@@ -751,15 +806,11 @@ function renderHomeSections() {
     .sort((a, b) => new Date(getPreorder(a).startsAt || 0) - new Date(getPreorder(b).startsAt || 0));
 
   if (newestRoot) {
-    newestRoot.innerHTML = sellingNow.length
-      ? sellingNow.map((product) => productCard(product)).join('')
-      : '<p class="lead">Nothing is on sale right now. Check out the upcoming pins below.</p>';
+    fillPinSection(newestRoot, sellingNow, 'Nothing is on sale right now. Check out the upcoming pins below.');
   }
 
   if (newestRoot2) {
-    newestRoot2.innerHTML = upcoming.length
-      ? upcoming.map((product) => productCard(product)).join('')
-      : '<p class="lead">New pins are on the way. Check back soon.</p>';
+    fillPinSection(newestRoot2, upcoming, 'New pins are on the way. Check back soon.');
   }
 
   if (tiersRoot) {

@@ -2710,7 +2710,7 @@ body.content-page .panel {
   padding: 12px 14px 8px;
   background: #e03f76;
   color: #fff;
-  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-family: 'Digitalt', 'Nunito', sans-serif;
   font-size: 1.05rem;
   text-align: center;
 }
@@ -2742,7 +2742,7 @@ body.content-page .panel {
   height: 58px;
   border-radius: 8px;
   background: #2b1d12;
-  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-family: 'Digitalt', 'Nunito', sans-serif;
   font-size: 1.9rem;
   font-variant-numeric: tabular-nums;
 }
@@ -2770,7 +2770,7 @@ body.content-page .panel {
 }
 
 .countdown-ship strong {
-  font-family: 'Lilita One', 'Nunito', sans-serif;
+  font-family: 'Digitalt', 'Nunito', sans-serif;
   font-weight: 400;
   font-size: 1.3rem;
   color: #e03f76;
@@ -2794,4 +2794,92 @@ body.content-page .panel {
 html,
 body {
   overflow-x: clip;
+}
+
+/* ------------------------------------------------------------------ */
+/* Homepage spotlight (desktop, 1-2 pins in a section)                 */
+/* ------------------------------------------------------------------ */
+#newGrid.spotlight-grid,
+#newGrid2.spotlight-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+#newGrid.spotlight-2,
+#newGrid2.spotlight-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.card.spotlight {
+  height: auto;
+}
+
+/* One pin: art on the left, details on the right */
+.spotlight-1 .card.spotlight {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+}
+
+.card.spotlight .art {
+  height: auto;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.spotlight-2 .card.spotlight .art {
+  aspect-ratio: 16 / 11;
+}
+
+.spotlight-number {
+  position: absolute;
+  top: 0.6em;
+  left: 0.75em;
+  z-index: 3;
+  font-family: 'Digitalt', 'Nunito', sans-serif;
+  color: #fff;
+  font-size: 1.6rem;
+}
+
+.spotlight-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.5rem 2rem;
+}
+
+.spotlight-2 .spotlight-body {
+  padding: 1.1rem 1.25rem 1.25rem;
+}
+
+.card.spotlight .spotlight-title {
+  font-family: 'Digitalt', 'Nunito', sans-serif;
+  font-weight: 400;
+  font-size: 2.4rem;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.spotlight-2 .card.spotlight .spotlight-title {
+  font-size: 1.8rem;
+}
+
+.spotlight-body .meta {
+  margin: 0;
+}
+
+.spotlight-body .countdown-panel {
+  margin: 0.25rem 0;
+  max-width: 440px;
+}
+
+.spotlight-1 .countdown-tile span {
+  width: 64px;
+  height: 70px;
+  font-size: 2.3rem;
+}
+
+.spotlight-body .card-ctas,
+.spotlight-body > .btn {
+  max-width: 440px;
 }
