@@ -3149,3 +3149,17 @@ body {
     padding: 0.55rem 0.9rem;
   }
 }
+
+/* Pin number (#001) on card art: size it from the card's own width so it
+   keeps the same proportion on every screen (11% of the card, matching
+   desktop). It used to follow the screen width and shrank on phones. */
+@supports (font-size: 1cqw) {
+  .card .art {
+    container-type: inline-size;
+  }
+
+  .card .art .pin-number {
+    font-size: 11cqw;
+    line-height: 1;
+  }
+}
