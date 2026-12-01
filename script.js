@@ -274,7 +274,7 @@ function renderJelly(el, t) {
       <div class="jelly-unit">
         <div class="jelly-digits">${'<span class="jelly-slot"><span class="jelly-digit"></span></span>'.repeat(g.length)}</div>
         <small>${JELLY_UNITS[i]}</small>
-      </div>`).join('<span class="jelly-sep" aria-hidden="true">:</span>');
+      </div>`).join('<span class="jelly-sep" aria-hidden="true"><span>:</span></span>');
     el.setAttribute('aria-label', `${t.days} days, ${t.hours} hours, ${t.mins} minutes left`);
   }
   const digits = el.querySelectorAll('.jelly-digit');

@@ -2999,15 +2999,22 @@ body {
   color: #6f5038;
 }
 
+/* Same height as the digit row (font-size stays inherited) so the colon
+   centers on the digits; the inner span makes the colon itself smaller. */
 .jelly-sep {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 0.32em;
+  width: 0.26em;
   height: 1.15em;
+  padding-top: 0.08em;
   font-family: 'Digitalt', 'Nunito', sans-serif;
-  font-size: 0.8em;
   color: #2b1d12;
+}
+
+.jelly-sep span {
+  font-size: 0.8em;
+  line-height: 1;
 }
 
 .jelly-digit.is-hopping {
