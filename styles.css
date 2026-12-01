@@ -2787,3 +2787,10 @@ body.content-page .panel {
 #newGrid2 {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
 }
+
+/* The full-width homepage banner uses 100vw, which includes the scrollbar, so
+   it was a few pixels wider than the page. Clip sideways overflow on the page
+   (overflow-x: clip keeps sticky headers working, unlike hidden). */
+html {
+  overflow-x: clip;
+}
