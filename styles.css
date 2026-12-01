@@ -2930,3 +2930,15 @@ body {
 .collection-tabs:has(#tabStoryPins.active) .collection-tab:not(.active):hover {
   background: #eef4dc;
 }
+
+/* Homepage pin cards use the plain starburst backgrounds (no swoosh):
+   pink for character pins, green for story pins. The Collection and Shop
+   keep the swoosh backgrounds set above. */
+.home-main .card[data-product-id^='p00'] .art::before {
+  background-image: url('assets/PinkBackerNoSwoosh.webp');
+  background-size: cover;
+}
+
+.home-main .card[data-product-id='p000'] .art::before {
+  background-image: url('assets/GreenBackerNoSwoosh.webp');
+}
