@@ -3039,12 +3039,12 @@ body {
 
 /* ------------------------------------------------------------------ */
 /* Pop-up countdown + close button: same ink style as the rest of the  */
-/* site (3px black border, hard black offset shadow, press on tap).    */
+/* site's black outlines, with no offset shadow.                      */
 /* ------------------------------------------------------------------ */
 .countdown-panel {
   border: 3px solid #000;
   border-radius: 14px;
-  box-shadow: 4px 4px 0 #000;
+  box-shadow: none;
 }
 
 .countdown-panel-title {
@@ -3067,7 +3067,7 @@ body {
 
 .story-modal .story-modal-close {
   border: 3px solid #000;
-  box-shadow: 3px 3px 0 #000;
+  box-shadow: none;
   background: #fff;
   color: #000;
   transition: background 0.15s ease, color 0.15s ease;
@@ -3080,8 +3080,7 @@ body {
 }
 
 .story-modal .story-modal-close:active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 #000;
+  transform: scale(0.94);
 }
 
 /* Phones: the pop-up fills the screen height and the picture takes only
