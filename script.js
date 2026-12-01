@@ -61,19 +61,6 @@ const PRODUCTS = [
     category: 'Character Pins',
     price: 20,
     stock: 10,
-    image: 'assets/pins/apple.webp',
-    featured: true,
-    description: '',
-    newDrop: true,
-    pinNumber: '004',
-    characterName: 'Apple'
-  },
-  {
-    id: 'p005',
-    name: 'Apple #001',
-    category: 'Character Pins',
-    price: 20,
-    stock: 100,
     image: 'assets/pins/apple-001.webp',
     featured: true,
     description: '',
@@ -776,7 +763,7 @@ function renderCollection() {
 
 
   const storyIds = ['p000'];
-  const characterIds = ['p001', 'p002', 'p003', 'p004'];
+  const characterIds = ['p001', 'p002', 'p003', 'p004', 'p006'];
   let currentTab = 'story';
 
   function renderTab(tab) {
@@ -807,6 +794,7 @@ function renderCollection() {
     const orangeCard = collectionRoot.querySelector('[data-product-id="p001"]');
     const orchardCard = collectionRoot.querySelector('[data-product-id="p002"]');
     const salemCard = collectionRoot.querySelector('[data-product-id="p003"]');
+    const inuuCard = collectionRoot.querySelector('[data-product-id="p006"]');
     const storyModal = document.getElementById('storyModal');
     const current = document.getElementById('imgCurrent');
     const next = document.getElementById('imgNext');
@@ -938,8 +926,8 @@ function renderCollection() {
       appleCard.onclick = () => {
         openCarouselModal([
           {
-            src: 'assets/pins/apple.webp',
-            alt: 'Limited Edition Apple Enamel Pin'
+            src: 'assets/pins/apple-001.webp',
+            alt: 'Apple Character Pin'
           },
           {
             src: 'assets/pins/cards/AppleCharacterCardFront.webp',
@@ -1001,6 +989,16 @@ function renderCollection() {
             alt: 'Character Card (Front)'
           }
         ], PRODUCTS.find(p => p.id === 'p003'));
+      };
+    }
+
+    // Inuu pin modal
+    if (inuuCard && storyModal && current && next && carouselNext && carouselPrev && storyModalClose) {
+      inuuCard.style.cursor = 'pointer';
+      inuuCard.onclick = () => {
+        openCarouselModal([
+          { src: 'assets/pins/inuu-002.webp', alt: 'Inuu Character Pin' }
+        ], PRODUCTS.find(p => p.id === 'p006'));
       };
     }
 
