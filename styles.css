@@ -2796,90 +2796,57 @@ body {
   overflow-x: clip;
 }
 
-/* ------------------------------------------------------------------ */
-/* Homepage spotlight (desktop, 1-2 pins in a section)                 */
-/* ------------------------------------------------------------------ */
-#newGrid.spotlight-grid,
-#newGrid2.spotlight-grid {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
+/* Homepage pin sections with only one or two pins: bigger, centered cards
+   on desktop so the row doesn't look empty. Phones keep the normal cards. */
+@media (min-width: 768px) {
+  #newGrid.big-cards,
+  #newGrid2.big-cards {
+    grid-template-columns: repeat(auto-fit, minmax(0, 400px));
+    justify-content: center;
+    gap: 1.5rem;
+  }
+
+  .big-cards .card .art {
+    height: auto;
+    width: 100%;
+  }
+
+  .big-cards .card h3 {
+    font-size: 1.45rem;
+  }
+
+  .big-cards .pin-countdown {
+    font-size: 0.95rem;
+    padding: 6px 14px;
+    bottom: 14px;
+  }
 }
 
-#newGrid.spotlight-2,
-#newGrid2.spotlight-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Homepage banner feature pin: countdown + button under the title */
+.hero-potm .potm-countdown {
+  position: static;
+  transform: none;
+  display: inline-block;
+  margin: 0.35rem 0 0.75rem;
+  font-size: 0.9rem;
+  padding: 6px 14px;
 }
 
-.card.spotlight {
-  height: auto;
-}
-
-/* One pin: art on the left, details on the right */
-.spotlight-1 .card.spotlight {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  align-items: center;
-}
-
-.card.spotlight .art {
-  height: auto;
-  width: 100%;
-  aspect-ratio: 1;
-}
-
-.spotlight-2 .card.spotlight .art {
-  aspect-ratio: 16 / 11;
-}
-
-.spotlight-number {
-  position: absolute;
-  top: 0.6em;
-  left: 0.75em;
-  z-index: 3;
+.hero-potm .potm-card h3 {
   font-family: 'Digitalt', 'Nunito', sans-serif;
-  color: #fff;
-  font-size: 1.6rem;
-}
-
-.spotlight-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  padding: 1.5rem 2rem;
-}
-
-.spotlight-2 .spotlight-body {
-  padding: 1.1rem 1.25rem 1.25rem;
-}
-
-.card.spotlight .spotlight-title {
-  font-family: 'Digitalt', 'Nunito', sans-serif;
-  font-weight: 400;
   font-size: 2.4rem;
   line-height: 1.05;
+  margin: 0.1rem 0 0.35rem;
+}
+
+.hero-potm .potm-meta {
   margin: 0;
+  font-weight: 700;
 }
 
-.spotlight-2 .card.spotlight .spotlight-title {
-  font-size: 1.8rem;
-}
-
-.spotlight-body .meta {
-  margin: 0;
-}
-
-.spotlight-body .countdown-panel {
-  margin: 0.25rem 0;
-  max-width: 440px;
-}
-
-.spotlight-1 .countdown-tile span {
-  width: 64px;
-  height: 70px;
-  font-size: 2.3rem;
-}
-
-.spotlight-body .card-ctas,
-.spotlight-body > .btn {
-  max-width: 440px;
+.hero-potm .potm-btn {
+  display: block;
+  width: fit-content;
+  min-width: 180px;
+  text-align: center;
 }

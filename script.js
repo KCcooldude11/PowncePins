@@ -718,60 +718,78 @@ function getFilteredProducts() {
   });
 }
 
-// Homepage spotlight: on desktop, when a section has only one or two pins,
-// each gets a wide feature card (art + big countdown + buttons) instead of a
-// lonely grid card. Phones and 3+ pins keep the normal cards.
-const SPOTLIGHT_QUERY = window.matchMedia('(min-width: 768px)');
-const SPOTLIGHT_MAX = 2;
-
-function spotlightCard(product) {
-  const soldOut = isSoldOut(product);
-  const panel = countdownPanelHtml(product);
-  return `
-    <article class="card spotlight" data-product-id="${product.id}">
-      <div class="art">
-        <img class="pin-img" src="${product.image}" alt="${product.name}" loading="lazy" />
-        ${product.pinNumber ? `<span class="spotlight-number">#${product.pinNumber}</span>` : ''}
-      </div>
-      <div class="card-body spotlight-body">
-        <h3 class="spotlight-title">${product.name}</h3>
-        <div class="meta">
-          <span class="tag">${product.category}</span>
-          <span class="price">${currency.format(product.price)}</span>
-        </div>
-        ${panel || preorderNoteHtml(product)}
-        ${panel ? '' : `<p class="stock ${soldOut ? 'sold-out-text' : ''}">${soldOut ? 'Sold Out' : stockText(product)}</p>`}
-        ${cardCtasHtml(product, soldOut)}
-      </div>
-    </article>
-  `;
-}
-
+// Homepage pin sections. With only one or two pins, the grid gets a
+// "big-cards" class so desktop shows larger, centered cards instead of a
+// mostly empty row (styles.css; phones are unchanged).
 function fillPinSection(root, products, emptyMessage) {
-  root.classList.remove('spotlight-grid', 'spotlight-1', 'spotlight-2');
+  root.classList.remove('big-cards', 'big-1', 'big-2');
   if (!products.length) {
     root.innerHTML = `<p class="lead">${emptyMessage}</p>`;
     return;
   }
-  if (SPOTLIGHT_QUERY.matches && products.length <= SPOTLIGHT_MAX) {
-    root.classList.add('spotlight-grid', `spotlight-${products.length}`);
-    root.innerHTML = products.map((product) => spotlightCard(product)).join('');
-    return;
-  }
   root.innerHTML = products.map((product) => productCard(product)).join('');
+  if (products.length <= 2) root.classList.add('big-cards', `big-${products.length}`);
 }
 
-// Switch between spotlight and normal cards when the window crosses the breakpoint.
-function onSpotlightBreakpoint() {
-  try {
-    renderHomeSections();
-    updateCountdowns();
-  } catch (e) {
-    // not the homepage
-  }
+// Homepage banner: features the pin that matters right now, from live Shopify
+// data. Order: an open preorder (closing soonest), then any in-stock pin
+// (including old pins brought back), then the next upcoming preorder. If
+// none exist, the banner keeps whatever is written in index.html.
+function pickHeroPin() {
+  const openPreorders = [];
+  const inStock = [];
+  const upcoming = [];
+  PRODUCTS.forEach((product) => {
+    const preorder = getPreorder(product);
+    if (preorder && preorder.state === 'upcoming') upcoming.push(product);
+    else if (isSoldOut(product)) return;
+    else if (preorder && preorder.state === 'open') openPreorders.push(product);
+    else if (!preorder) inStock.push(product);
+  });
+  const byTime = (key) => (a, b) => new Date(getPreorder(a)[key] || 8.64e15) - new Date(getPreorder(b)[key] || 8.64e15);
+  openPreorders.sort(byTime('endsAt'));
+  upcoming.sort(byTime('startsAt'));
+  return openPreorders[0] || inStock[0] || upcoming[0] || null;
 }
-if (SPOTLIGHT_QUERY.addEventListener) SPOTLIGHT_QUERY.addEventListener('change', onSpotlightBreakpoint);
-else if (SPOTLIGHT_QUERY.addListener) SPOTLIGHT_QUERY.addListener(onSpotlightBreakpoint); // older Safari
+
+function renderHeroFeature() {
+  const root = document.querySelector('.hero-potm');
+  if (!root) return;
+  const product = pickHeroPin();
+  if (!product) return;
+
+  const preorder = getPreorder(product);
+  const soldOut = isSoldOut(product);
+  let kicker = 'Now selling';
+  let detail = stockText(product);
+  let action = `<button class="btn btn-primary potm-btn" data-add="${product.id}">Add to cart</button>`;
+  if (preorder && preorder.state === 'open') {
+    kicker = 'Preorder now';
+    detail = preorder.shipDate ? `Ships by ${formatShipDate(preorder.shipDate)}` : '';
+    action = `<button class="btn btn-primary potm-btn" data-add="${product.id}">Preorder now</button>`;
+  } else if (preorder && preorder.state === 'upcoming') {
+    kicker = 'Coming soon';
+    detail = preorder.startsAt ? `Preorders open ${formatWindowDate(preorder.startsAt)}` : '';
+    action = '<a class="btn btn-ghost potm-btn" href="#newGrid2">See upcoming pins</a>';
+  }
+  if (soldOut) action = '';
+
+  const number = product.pinNumber ? `#${product.pinNumber} ` : '';
+  root.innerHTML = `
+    <div class="potm-card">
+      <a class="potm-link" href="${preorder && preorder.state === 'upcoming' ? '#newGrid2' : '#newGrid'}" aria-label="See ${product.name}">
+        <img src="${product.image}" alt="${product.name} pin" />
+      </a>
+      <div class="potm-copy">
+        <p class="potm-kicker">${kicker}</p>
+        <h3>${number}${product.name}</h3>
+        <p class="potm-meta">${currency.format(product.price)}${detail ? ` \u00b7 ${detail}` : ''}</p>
+        ${countdownBadgeHtml(product).replace('class="pin-countdown', 'class="pin-countdown potm-countdown')}
+        ${action}
+      </div>
+    </div>
+  `;
+}
 
 function renderHomeSections() {
   const featuredRoot = document.querySelector('#featuredGrid');
@@ -804,6 +822,8 @@ function renderHomeSections() {
   const upcoming = PRODUCTS
     .filter((product) => getPreorder(product) && getPreorder(product).state === 'upcoming')
     .sort((a, b) => new Date(getPreorder(a).startsAt || 0) - new Date(getPreorder(b).startsAt || 0));
+
+  renderHeroFeature();
 
   if (newestRoot) {
     fillPinSection(newestRoot, sellingNow, 'Nothing is on sale right now. Check out the upcoming pins below.');
