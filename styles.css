@@ -2849,3 +2849,84 @@ body {
   min-width: 180px;
   text-align: center;
 }
+
+/* ------------------------------------------------------------------ */
+/* Collection pop-up: never cut off, always closable                   */
+/* ------------------------------------------------------------------ */
+/* Scroll the overlay when the pop-up is taller than the screen. The
+   content's margin:auto keeps it centered when it fits, without clipping
+   its top when it doesn't (which align-items:center would). */
+.story-modal {
+  align-items: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 0;
+}
+
+.story-modal-content {
+  margin: auto;
+}
+
+.story-modal .story-modal-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  top: 14px;
+  right: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #2b1d12;
+  box-shadow: 2px 2px 0 #2b1d12;
+  color: #2b1d12;
+  font-size: 1.9rem;
+  line-height: 1;
+  z-index: 40;
+}
+
+.story-modal .story-modal-close:hover {
+  background: #ffe0ef;
+}
+
+@media (max-width: 767px) {
+  /* Pinned to the screen corner so it's reachable however far you scroll */
+  .story-modal .story-modal-close {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+  }
+
+  .story-modal-content {
+    min-width: 0;
+    width: calc(100vw - 24px);
+    padding: 3.5rem 1rem 1.25rem;
+  }
+
+  .story-carousel-fixed {
+    padding: 0 8px;
+  }
+
+  .carousel-img-frame {
+    width: 100%;
+    height: 46vh;
+    max-height: 420px;
+  }
+}
+
+/* Collection tabs: green theme while Story Pins is selected; Character
+   Pins keeps the pink theme above. */
+.collection-tabs:has(#tabStoryPins.active) .collection-tab {
+  border-color: #628120;
+}
+
+.collection-tabs:has(#tabStoryPins.active) #tabStoryPins.active {
+  background: #628120;
+  border-bottom-color: #628120;
+  color: #fff;
+}
+
+.collection-tabs:has(#tabStoryPins.active) .collection-tab:not(.active):hover {
+  background: #eef4dc;
+}
