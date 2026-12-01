@@ -8,7 +8,7 @@ const PRODUCTS = [
     category: 'Story Pins',
     price: 40,
     stock: 0,
-    image: 'assets/pins/POWNCE001.png',
+    image: 'assets/pins/POWNCE001.webp',
     featured: true,
     description: 'Rankless is a graphic novel. This is the March Pick.',
     newDrop: true,
@@ -22,7 +22,7 @@ const PRODUCTS = [
     category: 'Character Pins',
     price: 20,
     stock: 22,
-    image: 'assets/pins/orange.png',
+    image: 'assets/pins/orange.webp',
     featured: true,
     description: '',
     newDrop: true,
@@ -35,7 +35,7 @@ const PRODUCTS = [
     category: 'Character Pins',
     price: 18,
     stock: 0,
-    image: 'assets/pins/orchard.png',
+    image: 'assets/pins/orchard.webp',
     featured: true,
     description: '',
     newDrop: true,
@@ -48,7 +48,7 @@ const PRODUCTS = [
     category: 'Character Pins',
     price: 18,
     stock: 25,
-    image: 'assets/pins/salem.png',
+    image: 'assets/pins/salem.webp',
     description: '',
     featured: true,
     newDrop: true,
@@ -61,7 +61,7 @@ const PRODUCTS = [
     category: 'Character Pins',
     price: 20,
     stock: 10,
-    image: 'assets/pins/apple.png',
+    image: 'assets/pins/apple.webp',
     featured: true,
     description: '',
     newDrop: true,
@@ -548,7 +548,7 @@ function getBringBackItemsByCampaign(campaignId) {
 
 function getBackerForProduct(product) {
   if (product.category === 'Story Pins' && product.needsBacker !== false) {
-    return 'assets/StoryBacker2.png';
+    return 'assets/StoryBacker2.webp';
   }
   // No backer for Character Pins or Special Releases
   return '';
@@ -921,11 +921,11 @@ function renderCollection() {
       storyCard.onclick = () => {
         openCarouselModal([
           {
-            src: 'assets/pins/POWNCE001.png',
+            src: 'assets/pins/POWNCE001.webp',
             alt: 'Rankless Story Enamel Pin'
           },
           {
-            src: 'assets/pins/cards/RanklessStoryCardFront.png',
+            src: 'assets/pins/cards/RanklessStoryCardFront.webp',
             alt: 'Rankless Story Trading Card (Front)'
           }
         ], PRODUCTS.find(p => p.id === 'p000'));
@@ -938,15 +938,15 @@ function renderCollection() {
       appleCard.onclick = () => {
         openCarouselModal([
           {
-            src: 'assets/pins/apple.png',
+            src: 'assets/pins/apple.webp',
             alt: 'Limited Edition Apple Enamel Pin'
           },
           {
-            src: 'assets/pins/cards/AppleCharacterCardFront.png',
+            src: 'assets/pins/cards/AppleCharacterCardFront.webp',
             alt: 'Apple Character Card (Front)'
           },
           {
-            src: 'assets/pins/cards/AppleCharacterCardBack.png',
+            src: 'assets/pins/cards/AppleCharacterCardBack.webp',
             alt: 'Apple Character Card (Back)'
           }
         ], PRODUCTS.find(p => p.id === 'p004'));
@@ -959,11 +959,11 @@ function renderCollection() {
       orangeCard.onclick = () => {
         openCarouselModal([
           {
-            src: 'assets/pins/orange.png',
+            src: 'assets/pins/orange.webp',
             alt: 'Limited Edition Orange Enamel Pin'
           },
           {
-            src: 'assets/pins/cards/AppleCharacterCardFront.png',
+            src: 'assets/pins/cards/AppleCharacterCardFront.webp',
             alt: 'Character Card (Front)'
           }
         ], PRODUCTS.find(p => p.id === 'p001'));
@@ -976,11 +976,11 @@ function renderCollection() {
       orchardCard.onclick = () => {
         openCarouselModal([
           {
-            src: 'assets/pins/orchard.png',
+            src: 'assets/pins/orchard.webp',
             alt: 'Limited Edition Orchard Enamel Pin'
           },
           {
-            src: 'assets/pins/cards/AppleCharacterCardFront.png',
+            src: 'assets/pins/cards/AppleCharacterCardFront.webp',
             alt: 'Character Card (Front)'
           }
         ], PRODUCTS.find(p => p.id === 'p002'));
@@ -993,11 +993,11 @@ function renderCollection() {
       salemCard.onclick = () => {
         openCarouselModal([
           {
-            src: 'assets/pins/salem.png',
+            src: 'assets/pins/salem.webp',
             alt: 'Limited Edition Salem Enamel Pin'
           },
           {
-            src: 'assets/pins/cards/AppleCharacterCardFront.png',
+            src: 'assets/pins/cards/AppleCharacterCardFront.webp',
             alt: 'Character Card (Front)'
           }
         ], PRODUCTS.find(p => p.id === 'p003'));

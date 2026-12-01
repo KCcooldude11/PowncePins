@@ -1500,10 +1500,10 @@ textarea {
   top: 18px;
 }
 .card[data-product-id='p000'] .art::before {
-  background-image: url('assets/CharacterBacker2.png');
+  background-image: url('assets/CharacterBacker2.webp');
 }
 .card[data-product-id^='p00']:not([data-product-id='p000']) .art::before {
-  background-image: url('assets/StoryBacker2.png');
+  background-image: url('assets/StoryBacker2.webp');
 }
 
 .collection-art img {
