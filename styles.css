@@ -3351,3 +3351,24 @@ html.pins-loading [data-pins] {
     padding-bottom: 8.25rem;
   }
 }
+
+/* Touch screens: the homepage card hover pop plays when a card scrolls into
+   view (script.js adds .in-view) and eases back when it leaves. */
+@media (hover: none) {
+  .home-main .card {
+    transition: transform 0.4s ease;
+  }
+
+  .home-main .card.in-view {
+    transform: translateY(-4px);
+  }
+
+  .home-main .card[data-product-id^='p00'] .art img {
+    transition: transform 0.5s cubic-bezier(.22, 1.12, .57, 1.11), filter 0.5s;
+  }
+
+  .home-main .card[data-product-id^='p00'].in-view .art img {
+    transform: scale(1.17) translateY(-12px) rotate(1.2deg);
+    filter: drop-shadow(0 10px 0 #00000033);
+  }
+}

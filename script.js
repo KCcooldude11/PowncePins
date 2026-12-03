@@ -1785,6 +1785,27 @@ document.addEventListener('input', (event) => {
 // straight away from the remembered status when there is one, then again only
 // if Shopify's fresh status differs. Until the first draw, the page's
 // <html class="pins-loading"> keeps those sections hidden (see styles.css).
+// Touch screens have no hover, so on the homepage the hover pop plays as a
+// pin card scrolls into view (about a third visible) and undoes as it leaves.
+let cardInViewObserver = null;
+
+function watchCardsInView() {
+  if (!('IntersectionObserver' in window) || !window.matchMedia) return;
+  if (!window.matchMedia('(hover: none)').matches) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cards = document.querySelectorAll('.home-main .card');
+  if (!cards.length) return;
+  if (!cardInViewObserver) {
+    cardInViewObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        entry.target.classList.toggle('in-view', entry.isIntersecting && entry.intersectionRatio >= 0.35);
+      });
+    }, { threshold: [0, 0.35, 0.6] });
+  }
+  cardInViewObserver.disconnect();
+  cards.forEach((card) => cardInViewObserver.observe(card));
+}
+
 function renderPinSections() {
   try {
     renderHomeSections();
@@ -1795,6 +1816,7 @@ function renderPinSections() {
     console.warn('Could not draw pin sections', e);
   }
   document.documentElement.classList.remove('pins-loading');
+  watchCardsInView();
 }
 
 async function initShopIntegration() {
