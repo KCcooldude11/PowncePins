@@ -287,7 +287,8 @@ function countdownBadgeHtml(product) {
   const target = countdownTarget(product);
   if (!target) return '';
   const initial = badgeText(target.at, target.kind);
-  return `<span class="pin-countdown is-${target.kind}${initial.urgent ? ' is-urgent' : ''}" data-countdown-at="${target.at}" data-countdown-kind="${target.kind}" data-countdown-style="badge" aria-live="off">${initial.text}</span>`;
+  const kindClass = product.category === 'Character Pins' ? ' is-character' : '';
+  return `<span class="pin-countdown is-${target.kind}${kindClass}${initial.urgent ? ' is-urgent' : ''}" data-countdown-at="${target.at}" data-countdown-kind="${target.kind}" data-countdown-style="badge" aria-live="off">${initial.text}</span>`;
 }
 
 function countdownPanelHtml(product) {
@@ -300,7 +301,7 @@ function countdownPanelHtml(product) {
     ? `<div class="countdown-ship"><span>Preorder item · estimated shipping</span><strong>By ${formatShipDate(target.preorder.shipDate)}</strong></div>`
     : '';
   return `
-    <div class="countdown-panel is-${target.kind}">
+    <div class="countdown-panel is-${target.kind}${product.category === 'Character Pins' ? ' is-character' : ''}">
       <p class="countdown-panel-title">${heading}</p>
       <div class="jelly-countdown" data-countdown-at="${target.at}" data-countdown-kind="${target.kind}" data-countdown-style="jelly" role="timer"></div>
       ${ship}
@@ -1786,7 +1787,9 @@ document.addEventListener('input', (event) => {
 // if Shopify's fresh status differs. Until the first draw, the page's
 // <html class="pins-loading"> keeps those sections hidden (see styles.css).
 // Touch screens have no hover, so on the homepage the hover pop plays as a
-// pin card scrolls into view (about a third visible) and undoes as it leaves.
+// pin card is well into view (about half of it above the bottom fifth of the
+// screen, roughly its top reaching mid-screen on a phone) and undoes as it
+// leaves.
 let cardInViewObserver = null;
 
 function watchCardsInView() {
@@ -1798,9 +1801,9 @@ function watchCardsInView() {
   if (!cardInViewObserver) {
     cardInViewObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        entry.target.classList.toggle('in-view', entry.isIntersecting && entry.intersectionRatio >= 0.35);
+        entry.target.classList.toggle('in-view', entry.isIntersecting && entry.intersectionRatio >= 0.4);
       });
-    }, { threshold: [0, 0.35, 0.6] });
+    }, { threshold: [0, 0.2, 0.3, 0.4, 0.5, 0.7], rootMargin: '0px 0px -20% 0px' });
   }
   cardInViewObserver.disconnect();
   cards.forEach((card) => cardInViewObserver.observe(card));

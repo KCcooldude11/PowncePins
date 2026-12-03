@@ -3420,3 +3420,18 @@ html.pins-loading [data-pins] {
     margin-left: 0.15rem;
   }
 }
+
+/* Character pin countdowns (Apple, Inuu, Kitty) use the dark pink of the
+   swoosh on their card backgrounds, opening or closing. Story pins keep
+   their own colours, and the last-day warning stays red. */
+.pin-countdown.is-character {
+  background: #dc215b;
+}
+
+.pin-countdown.is-character.is-urgent {
+  background: #b4442f;
+}
+
+.countdown-panel.is-character .countdown-panel-title {
+  background: #dc215b;
+}
