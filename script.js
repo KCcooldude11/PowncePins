@@ -31,6 +31,19 @@ const PRODUCTS = [
     characterName: 'Inuu'
   },
   {
+    id: 'p007',
+    name: 'Kitty',
+    category: 'Character Pins',
+    price: 20,
+    stock: 100,
+    image: 'assets/pins/kitty-002.webp',
+    featured: true,
+    description: '',
+    newDrop: true,
+    pinNumber: '002',
+    characterName: 'Kitty'
+  },
+  {
     id: 'p004',
     name: 'Apple',
     category: 'Character Pins',
@@ -40,7 +53,7 @@ const PRODUCTS = [
     featured: true,
     description: '',
     newDrop: true,
-    pinNumber: '002',
+    pinNumber: '003',
     characterName: 'Apple'
   }
 ];
@@ -944,7 +957,7 @@ function renderCollection() {
 
 
   const storyIds = ['p000'];
-  const characterIds = ['p006', 'p004'];
+  const characterIds = ['p006', 'p007', 'p004'];
   let currentTab = 'story';
 
   function renderTab(tab) {
@@ -973,6 +986,7 @@ function renderCollection() {
     const storyCard = collectionRoot.querySelector('[data-story-pin="true"]');
     const appleCard = collectionRoot.querySelector('[data-product-id="p004"]');
     const inuuCard = collectionRoot.querySelector('[data-product-id="p006"]');
+    const kittyCard = collectionRoot.querySelector('[data-product-id="p007"]');
     const storyModal = document.getElementById('storyModal');
     const current = document.getElementById('imgCurrent');
     const next = document.getElementById('imgNext');
@@ -1133,6 +1147,16 @@ function renderCollection() {
         openCarouselModal([
           { src: 'assets/pins/inuu-002.webp', alt: 'Inuu Character Pin' }
         ], PRODUCTS.find(p => p.id === 'p006'));
+      };
+    }
+
+    // Kitty pin modal
+    if (kittyCard && storyModal && current && next && carouselNext && carouselPrev && storyModalClose) {
+      kittyCard.style.cursor = 'pointer';
+      kittyCard.onclick = () => {
+        openCarouselModal([
+          { src: 'assets/pins/kitty-002.webp', alt: 'Kitty Character Pin' }
+        ], PRODUCTS.find(p => p.id === 'p007'));
       };
     }
 
