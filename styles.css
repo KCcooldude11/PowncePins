@@ -3435,3 +3435,22 @@ html.pins-loading [data-pins] {
 .countdown-panel.is-character .countdown-panel-title {
   background: #dc215b;
 }
+
+/* Phones: move the banner logo (and the carousel under it) up a little by
+   trimming the space above it. */
+@media (max-width: 650px) {
+  .home-hero {
+    padding-top: 6px;
+  }
+
+  .home-hero .hero-title {
+    margin-top: 0;
+  }
+}
+
+/* Collection page: pin names on the cards in the Digitalt display font. */
+.collection-page #collectionGrid .card-body h3 {
+  font-family: 'Digitalt', 'Nunito', sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
