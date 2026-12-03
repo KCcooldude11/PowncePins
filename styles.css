@@ -3372,3 +3372,26 @@ html.pins-loading [data-pins] {
     filter: drop-shadow(0 10px 0 #00000033);
   }
 }
+
+/* Collection on phones: two cards per row (an older rule above made it one).
+   The #number and its spot on the wave scale with the card automatically. */
+@media (max-width: 650px) {
+  #collectionGrid.collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+
+  #collectionGrid .card-body {
+    padding: 0.55rem 0.6rem 0.65rem;
+  }
+
+  #collectionGrid .card-body h3 {
+    font-size: 1rem;
+  }
+
+  #collectionGrid .pin-countdown {
+    font-size: 0.62rem;
+    padding: 3px 8px;
+    bottom: 6px;
+  }
+}
