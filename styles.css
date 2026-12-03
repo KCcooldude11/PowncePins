@@ -3236,20 +3236,24 @@ body {
   gap: 10px;
 }
 
+/* Soft dots: no outline; faded white, the current pin's dot solid pink. */
 .potm-dot {
-  width: 14px;
-  height: 14px;
+  width: 10px;
+  height: 10px;
   padding: 0;
   border-radius: 50%;
-  border: 2.5px solid #000;
-  background: #fff;
+  border: 0;
+  background: rgba(255, 255, 255, 0.55);
   cursor: pointer;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition: background 0.3s ease;
+}
+
+.potm-dot:hover {
+  background: rgba(255, 255, 255, 0.85);
 }
 
 .potm-dot.is-active {
   background: var(--primary);
-  transform: scale(1.15);
 }
 
 .potm-dot:focus-visible {
