@@ -21,9 +21,34 @@ QUALITY = 90  # visually identical to the PNG for flat-colour illustration
 
 # Nudges (in output pixels) that put a drawing's visual centre in the middle
 # of its image, so pins sit centred on their cards.
-SHIFTS = {
-    "assets/pins/POWNCE001.png": (0, 10),
-}
+SHIFTS = {}
+
+# Pins re-cut onto a square canvas the drawing fills (with a small margin),
+# centred on its visual weight, so they show as large as the square pins.
+SQUARE = {"assets/pins/POWNCE001.png"}
+SQUARE_MARGIN = 0.04
+
+
+def square_fit(im: Image.Image) -> Image.Image:
+    im = im.convert("RGBA")
+    alpha = im.getchannel("A")
+    box = alpha.point(lambda v: 255 if v > 16 else 0).getbbox()
+    small = alpha.resize((max(1, im.width // 4), max(1, im.height // 4)))
+    px = small.load()
+    tot = sx = sy = 0
+    for y in range(small.height):
+        for x in range(small.width):
+            v = px[x, y]
+            if v > 16:
+                tot += v
+                sx += v * x
+                sy += v * y
+    cx, cy = sx / tot * 4, sy / tot * 4
+    half = max(cx - box[0], box[2] - cx, cy - box[1], box[3] - cy)
+    side = int(round(2 * half * (1 + SQUARE_MARGIN)))
+    out = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    out.paste(im, (int(round(side / 2 - cx)), int(round(side / 2 - cy))), im)
+    return out
 
 JOBS = [
     # (file, max longest side or None to keep size, lossless)
@@ -51,6 +76,8 @@ def convert(rel: str, max_side: int | None, lossless: bool) -> tuple[int, int, t
         before_size = im.size
         if im.mode not in ("RGB", "RGBA"):
             im = im.convert("RGBA")
+        if rel in SQUARE:
+            im = square_fit(im)
         if max_side and max(im.size) > max_side:
             scale = max_side / max(im.size)
             im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)

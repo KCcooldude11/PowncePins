@@ -775,23 +775,26 @@ function fillPinSection(root, products, emptyMessage) {
   if (products.length <= 2) root.classList.add('big-cards', `big-${products.length}`);
 }
 
-// Homepage banner carousel: one slide per pin selling now (or the upcoming
-// pins when nothing is on sale): big number + name, a short blurb, and a
-// button. Advances every few seconds, pauses on hover/focus, has dots and
+// Homepage banner carousel: one slide per pin (selling now first, then
+// upcoming): big number + name, a short blurb, and a button. Advances every few seconds, pauses on hover/focus, has dots and
 // swipe, and doesn't auto-advance for people who prefer reduced motion.
 const HERO_INTERVAL_MS = 6000;
 let heroTimer = null;
 
 function heroPins() {
-  const selling = PRODUCTS.filter((product) => {
+  // Every pin that isn't sold out: selling now first (closing soonest first),
+  // then upcoming (opening soonest first).
+  const selling = [];
+  const upcoming = [];
+  PRODUCTS.forEach((product) => {
+    if (isSoldOut(product)) return;
     const preorder = getPreorder(product);
-    return !isSoldOut(product) && (!preorder || preorder.state === 'open');
+    if (preorder && preorder.state === 'upcoming') upcoming.push(product);
+    else if (!preorder || preorder.state === 'open') selling.push(product);
   });
-  const byClose = (a, b) => new Date((getPreorder(a) || {}).endsAt || 8.64e15) - new Date((getPreorder(b) || {}).endsAt || 8.64e15);
-  if (selling.length) return selling.sort(byClose);
-  return PRODUCTS
-    .filter((product) => getPreorder(product) && getPreorder(product).state === 'upcoming')
-    .sort((a, b) => new Date(getPreorder(a).startsAt || 0) - new Date(getPreorder(b).startsAt || 0));
+  selling.sort((a, b) => new Date((getPreorder(a) || {}).endsAt || 8.64e15) - new Date((getPreorder(b) || {}).endsAt || 8.64e15));
+  upcoming.sort((a, b) => new Date(getPreorder(a).startsAt || 0) - new Date(getPreorder(b).startsAt || 0));
+  return [...selling, ...upcoming];
 }
 
 function heroSlideHtml(product, index, total) {
