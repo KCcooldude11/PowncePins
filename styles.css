@@ -3395,3 +3395,28 @@ html.pins-loading [data-pins] {
     bottom: 6px;
   }
 }
+
+/* Header: keep Account right next to Cart (the nav used to spread all four
+   items evenly, leaving a big gap), and give Cart larger text (it's a
+   <button>, which browsers shrink by default). */
+.site-header .nav-links {
+  flex: 1 1 auto;
+}
+
+.site-header .account-btn,
+.site-header .account-menu-wrap {
+  margin-left: auto;
+}
+
+.site-header .cart-btn,
+.site-header .account-menu-wrap + .cart-btn {
+  font-size: 1.05rem;
+  margin-left: -0.6rem;
+}
+
+@media (max-width: 650px) {
+  .site-header .cart-btn,
+  .site-header .account-menu-wrap + .cart-btn {
+    margin-left: 0.15rem;
+  }
+}
