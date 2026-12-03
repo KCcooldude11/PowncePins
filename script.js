@@ -1791,7 +1791,7 @@ document.addEventListener('input', (event) => {
 // is in the middle half of the screen (so the card is mostly visible when it
 // happens), and resets only after the card has almost fully left the screen,
 // so it replays each time you come back to it.
-const CARD_POP_ZONE = [0.25, 0.75]; // card middle must be within this band of the screen height
+const CARD_POP_ZONE = [0.32, 0.82]; // card middle must be within this band of the screen height (lower edge = scrolling down, upper = scrolling up)
 const CARD_RESET_VISIBLE = 0.12; // reset once less than this much of the card is on screen
 let cardPopCards = [];
 let cardPopFrame = null;
