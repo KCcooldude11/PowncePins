@@ -438,10 +438,13 @@ button,
 
 @font-face {
   font-family: 'Digitalt';
-  src: url('assets/Digitalt.ttf') format('truetype'),
-       url('assets/Digitalt.otf') format('opentype');
+  /* woff2 is 28 KB (vs 207 KB ttf) and is preloaded in each page's <head>.
+     "block" waits briefly for it instead of flashing a fallback font. */
+  src: url('assets/Digitalt.woff2') format('woff2'),
+       url('assets/Digitalt.ttf') format('truetype');
   font-weight: normal;
   font-style: normal;
+  font-display: block;
 }
 @import url('https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;700;800;900&display=swap');
 
@@ -3315,4 +3318,11 @@ body {
 /* Reserve the banner's space while the featured pins load, so nothing jumps. */
 .hero-potm:empty {
   min-height: 340px;
+}
+
+/* Pin sections stay hidden (space kept) until they've been drawn with real
+   pin data, so a refresh never shows empty headings or the wrong pins.
+   script.js removes html.pins-loading after the first draw (max 4s). */
+html.pins-loading [data-pins] {
+  visibility: hidden;
 }

@@ -7,7 +7,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="preload" href="assets/Digitalt.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
+    <script>document.documentElement.classList.add('pins-loading');</script>
   </head>
   <body class="content-page">
     <header class="site-header">
@@ -41,7 +43,7 @@
         </div>
       </section>
       <section class="section">
-        <div id="shopGrid" class="grid"></div>
+        <div id="shopGrid" class="grid" data-pins></div>
       </section>
     </main>
 

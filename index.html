@@ -8,7 +8,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="preload" href="assets/Digitalt.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css" />
+    <script>document.documentElement.classList.add('pins-loading');</script>
   </head>
   <body>
     <header class="site-header">
@@ -36,11 +38,11 @@
             </h1>
           </div>
           <!-- Filled by script.js with the featured pins once live data loads -->
-          <div class="hero-potm"></div>
+          <div class="hero-potm" data-pins></div>
         </div>
       </section>
 
-      <section class="section">
+      <section class="section" data-pins>
         <div class="section-top section-top-flex">
           <h2 class="presale-heading">Selling Now</h2>
           <a class="small-btn shopall-large" href="shop.html">Shop All</a>
@@ -49,7 +51,7 @@
       </section>
 
 
-    <section class="section">
+    <section class="section" data-pins>
     <div class="section-top">
       <div>
         <h2 class="comingsoon-heading">Upcoming Pins</h2>

@@ -141,18 +141,44 @@ async function startCheckout(items) {
 // Shopify is the source of truth; the PRODUCTS list above is the fallback.
 window.PIN_STATUS = {};
 
+// The last pin status is remembered in the browser, so a refresh can draw the
+// right pins instantly and then quietly check Shopify for changes.
+const PIN_STATUS_CACHE_KEY = 'pownce-pin-status-v1';
+const PIN_STATUS_CACHE_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+
+function applyPinStatus(pins) {
+  window.PIN_STATUS = pins || {};
+  PRODUCTS.forEach((product) => {
+    const status = window.PIN_STATUS[product.id];
+    if (!status) return;
+    if (typeof status.price === 'number') product.price = status.price;
+    if (typeof status.quantityAvailable === 'number') product.stock = status.quantityAvailable;
+  });
+}
+
+// Returns true when cached status was found and applied.
+function primePinStatusFromCache() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PIN_STATUS_CACHE_KEY) || 'null');
+    if (!saved || !saved.pins || Date.now() - saved.savedAt > PIN_STATUS_CACHE_MAX_AGE_MS) return false;
+    applyPinStatus(saved.pins);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 async function loadPinStatus() {
   try {
     const res = await fetch('/api/pin-status');
     if (!res.ok) return;
     const data = await res.json();
-    window.PIN_STATUS = data.pins || {};
-    PRODUCTS.forEach((product) => {
-      const status = window.PIN_STATUS[product.id];
-      if (!status) return;
-      if (typeof status.price === 'number') product.price = status.price;
-      if (typeof status.quantityAvailable === 'number') product.stock = status.quantityAvailable;
-    });
+    applyPinStatus(data.pins);
+    try {
+      localStorage.setItem(PIN_STATUS_CACHE_KEY, JSON.stringify({ savedAt: Date.now(), pins: window.PIN_STATUS }));
+    } catch (e) {
+      // storage full or blocked: the page still works, just without the instant redraw
+    }
   } catch (e) {
     console.warn('Could not load live pin status', e);
   }
@@ -1755,27 +1781,46 @@ document.addEventListener('input', (event) => {
   }
 });
 
-// Initialize drops on load, then re-render sections so timers appear.
-async function initShopIntegration() {
-  await Promise.all([loadDrops(), loadPinStatus()]);
+// Pin sections (homepage, shop, collection) are drawn only with real pin data:
+// straight away from the remembered status when there is one, then again only
+// if Shopify's fresh status differs. Until the first draw, the page's
+// <html class="pins-loading"> keeps those sections hidden (see styles.css).
+function renderPinSections() {
   try {
     renderHomeSections();
     renderShop();
     renderCollection();
     renderCart();
   } catch (e) {
-    // ignore if sections not present on current page
+    console.warn('Could not draw pin sections', e);
+  }
+  document.documentElement.classList.remove('pins-loading');
+}
+
+async function initShopIntegration() {
+  // Never leave sections hidden for long if something goes wrong.
+  setTimeout(() => document.documentElement.classList.remove('pins-loading'), 4000);
+
+  const fromCache = primePinStatusFromCache();
+  const cachedSnapshot = fromCache ? JSON.stringify(window.PIN_STATUS) : null;
+  if (fromCache) {
+    renderPinSections();
+    startCountdowns();
+  }
+
+  await Promise.all([loadDrops(), loadPinStatus()]);
+  if (!fromCache || JSON.stringify(window.PIN_STATUS) !== cachedSnapshot) {
+    renderPinSections();
   }
   // Start timers after rendering elements
   startDropTimers();
   startCountdowns();
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initShopIntegration);
-} else {
-  initShopIntegration();
-}
+// script.js loads at the end of <body>, so the page's elements already exist:
+// start now rather than waiting for DOMContentLoaded, so a remembered status is
+// drawn before the first paint.
+initShopIntegration();
 
 const contactForm = document.querySelector('#contactForm');
 if (contactForm) {
