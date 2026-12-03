@@ -805,7 +805,7 @@ function fillPinSection(root, products, emptyMessage) {
 // Homepage banner carousel: one slide per pin (selling now first, then
 // upcoming): big number + name, a short blurb, and a button. Advances every few seconds, pauses on hover/focus, has dots and
 // swipe, and doesn't auto-advance for people who prefer reduced motion.
-const HERO_INTERVAL_MS = 6000;
+const HERO_INTERVAL_MS = 12000;
 let heroTimer = null;
 
 function heroPins() {
@@ -1786,27 +1786,49 @@ document.addEventListener('input', (event) => {
 // straight away from the remembered status when there is one, then again only
 // if Shopify's fresh status differs. Until the first draw, the page's
 // <html class="pins-loading"> keeps those sections hidden (see styles.css).
-// Touch screens have no hover, so on the homepage the hover pop plays as a
-// pin card is well into view (about half of it above the bottom fifth of the
-// screen, roughly its top reaching mid-screen on a phone) and undoes as it
-// leaves.
-let cardInViewObserver = null;
+// Touch screens have no hover, so on the homepage the hover pop plays as you
+// scroll onto a pin card, in either direction: it pops once the card's middle
+// is in the middle half of the screen (so the card is mostly visible when it
+// happens), and resets only after the card has almost fully left the screen,
+// so it replays each time you come back to it.
+const CARD_POP_ZONE = [0.25, 0.75]; // card middle must be within this band of the screen height
+const CARD_RESET_VISIBLE = 0.12; // reset once less than this much of the card is on screen
+let cardPopCards = [];
+let cardPopFrame = null;
+let cardPopBound = false;
+
+function updateCardPops() {
+  cardPopFrame = null;
+  const vh = window.innerHeight;
+  cardPopCards.forEach((card) => {
+    const r = card.getBoundingClientRect();
+    if (!r.height) return;
+    const middle = (r.top + r.bottom) / 2;
+    const visible = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) / r.height;
+    const active = card.classList.contains('in-view');
+    if (!active && middle > vh * CARD_POP_ZONE[0] && middle < vh * CARD_POP_ZONE[1]) {
+      card.classList.add('in-view');
+    } else if (active && visible < CARD_RESET_VISIBLE) {
+      card.classList.remove('in-view');
+    }
+  });
+}
+
+function requestCardPops() {
+  if (cardPopFrame === null) cardPopFrame = requestAnimationFrame(updateCardPops);
+}
 
 function watchCardsInView() {
-  if (!('IntersectionObserver' in window) || !window.matchMedia) return;
-  if (!window.matchMedia('(hover: none)').matches) return;
+  if (!window.matchMedia || !window.matchMedia('(hover: none)').matches) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cards = document.querySelectorAll('.home-main .card');
-  if (!cards.length) return;
-  if (!cardInViewObserver) {
-    cardInViewObserver = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        entry.target.classList.toggle('in-view', entry.isIntersecting && entry.intersectionRatio >= 0.4);
-      });
-    }, { threshold: [0, 0.2, 0.3, 0.4, 0.5, 0.7], rootMargin: '0px 0px -20% 0px' });
+  cardPopCards = [...document.querySelectorAll('.home-main .card')];
+  if (!cardPopCards.length) return;
+  if (!cardPopBound) {
+    window.addEventListener('scroll', requestCardPops, { passive: true });
+    window.addEventListener('resize', requestCardPops, { passive: true });
+    cardPopBound = true;
   }
-  cardInViewObserver.disconnect();
-  cards.forEach((card) => cardInViewObserver.observe(card));
+  requestCardPops();
 }
 
 function renderPinSections() {
