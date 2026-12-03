@@ -3454,3 +3454,27 @@ html.pins-loading [data-pins] {
   font-weight: 400;
   letter-spacing: 0.02em;
 }
+
+/* Pin card backgrounds fill the card edge to edge. The top runs straight
+   under the white card's rounded corners (the card clips it, so the pink
+   corner matches the white one exactly) and only the bottom is rounded.
+   The swoosh backgrounds used to be fitted inside the art, which left a
+   thin white sliver at the sides and an odd corner at the top. */
+.card[data-product-id^='p00'] .art {
+  border-radius: 0 0 14px 14px !important;
+}
+
+.card[data-product-id^='p00'] .art::before {
+  border-radius: inherit;
+  background-size: cover;
+  background-position: center top;
+}
+
+/* The background is now drawn with "cover" from the top, so its height is
+   max(103.6cqw, 100cqh) and it starts at the top edge; the number's middle
+   still sits 8% down it, in the dark wave. */
+@supports (height: 1cqh) {
+  .card .art .pin-overlay {
+    top: calc(0.08 * max(103.6cqw, 100cqh) - 5.5cqw);
+  }
+}
