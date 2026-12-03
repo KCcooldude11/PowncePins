@@ -19,6 +19,20 @@ const PRODUCTS = [
     needsBacker: false
   },
   {
+    id: 'p004',
+    blurb: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Excepteur sint occaecat cupidatat non.', // placeholder: short character bio for the homepage banner
+    name: 'Apple',
+    category: 'Character Pins',
+    price: 20,
+    stock: 10,
+    image: 'assets/pins/apple-001.webp',
+    featured: true,
+    description: '',
+    newDrop: true,
+    pinNumber: '001',
+    characterName: 'Apple'
+  },
+  {
     id: 'p006',
     blurb: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud.', // placeholder: short character bio for the homepage banner
     name: 'Inuu',
@@ -29,7 +43,7 @@ const PRODUCTS = [
     featured: true,
     description: '',
     newDrop: true,
-    pinNumber: '001',
+    pinNumber: '002',
     characterName: 'Inuu'
   },
   {
@@ -43,22 +57,8 @@ const PRODUCTS = [
     featured: true,
     description: '',
     newDrop: true,
-    pinNumber: '002',
-    characterName: 'Kitty'
-  },
-  {
-    id: 'p004',
-    blurb: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Excepteur sint occaecat cupidatat non.', // placeholder: short character bio for the homepage banner
-    name: 'Apple',
-    category: 'Character Pins',
-    price: 20,
-    stock: 10,
-    image: 'assets/pins/apple-001.webp',
-    featured: true,
-    description: '',
-    newDrop: true,
     pinNumber: '003',
-    characterName: 'Apple'
+    characterName: 'Kitty'
   }
 ];
 
@@ -1038,7 +1038,7 @@ function renderCollection() {
 
 
   const storyIds = ['p000'];
-  const characterIds = ['p006', 'p007', 'p004'];
+  const characterIds = ['p004', 'p006', 'p007'];
   let currentTab = 'story';
 
   // Switching tabs swipes the cards: to Character Pins they leave to the left
