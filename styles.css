@@ -3159,6 +3159,27 @@ body {
   }
 }
 
+/* Keep the number in the middle of the dark wave at the top of the card
+   background, whatever shape the card art is. The background is a
+   1351x1400 image drawn with "contain", so its height is
+   min(103.6cqw, 100cqh) and it's centred vertically; the number's middle
+   sits 8% down it (the wave runs from 0 to ~13-19%). */
+@supports (height: 1cqh) {
+  .card .art {
+    container-type: size;
+  }
+
+  .card .art .pin-overlay {
+    top: calc(50cqh - 0.42 * min(103.6cqw, 100cqh) - 5.5cqw);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .card .art .pin-number {
+    top: 0;
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Homepage banner carousel                                            */
 /* Slides sit on top of each other and crossfade; the tallest slide    */
@@ -3254,4 +3275,44 @@ body {
     transition: none;
     transform: none;
   }
+}
+
+/* Collection tab switch: cards swipe out one way and the new set swipes in
+   from the other side, slightly staggered. */
+#collectionGrid.swipe-out-left > *,
+#collectionGrid.swipe-out-right > * {
+  transition: transform 0.22s ease-in, opacity 0.22s ease-in;
+  opacity: 0;
+}
+
+#collectionGrid.swipe-out-left > * { transform: translateX(-60px); }
+#collectionGrid.swipe-out-right > * { transform: translateX(60px); }
+
+#collectionGrid.swipe-in-left > * { animation: collectionInFromRight 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+#collectionGrid.swipe-in-right > * { animation: collectionInFromLeft 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+
+#collectionGrid.swipe-in-left > :nth-child(2),
+#collectionGrid.swipe-in-right > :nth-child(2) { animation-delay: 0.05s; }
+#collectionGrid.swipe-in-left > :nth-child(3),
+#collectionGrid.swipe-in-right > :nth-child(3) { animation-delay: 0.1s; }
+#collectionGrid.swipe-in-left > :nth-child(n + 4),
+#collectionGrid.swipe-in-right > :nth-child(n + 4) { animation-delay: 0.15s; }
+
+@keyframes collectionInFromRight {
+  from { transform: translateX(80px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+@keyframes collectionInFromLeft {
+  from { transform: translateX(-80px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+#collectionGrid {
+  overflow-x: clip;
+}
+
+/* Reserve the banner's space while the featured pins load, so nothing jumps. */
+.hero-potm:empty {
+  min-height: 340px;
 }

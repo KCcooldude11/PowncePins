@@ -856,7 +856,7 @@ function renderHeroFeature() {
     });
   };
 
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   let paused = false;
   const start = () => {
     if (heroTimer) clearInterval(heroTimer);
@@ -1015,7 +1015,28 @@ function renderCollection() {
   const characterIds = ['p006', 'p007', 'p004'];
   let currentTab = 'story';
 
+  // Switching tabs swipes the cards: to Character Pins they leave to the left
+  // and the new ones come in from the right; back to Story Pins, the reverse.
+  const SWIPE_OUT_MS = 220;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let swipeTimer = null;
+
   function renderTab(tab) {
+    const previous = currentTab;
+    const animate = !reduceMotion && tab !== previous && collectionRoot.children.length > 0;
+    if (!animate) {
+      drawTab(tab, null);
+      return;
+    }
+    const direction = tab === 'character' ? 'left' : 'right';
+    clearTimeout(swipeTimer);
+    collectionRoot.classList.remove('swipe-in-left', 'swipe-in-right', 'swipe-out-left', 'swipe-out-right');
+    void collectionRoot.offsetWidth;
+    collectionRoot.classList.add(`swipe-out-${direction}`);
+    swipeTimer = setTimeout(() => drawTab(tab, direction), SWIPE_OUT_MS);
+  }
+
+  function drawTab(tab, direction) {
     currentTab = tab;
     // Update tab highlighting
     const storyTab = document.getElementById('tabStoryPins');
@@ -1033,8 +1054,14 @@ function renderCollection() {
     const products = PRODUCTS.filter(p => ids.includes(p.id));
 
     collectionRoot.innerHTML = products.map((p) => productCard(p)).join('');
+    collectionRoot.classList.remove('swipe-out-left', 'swipe-out-right', 'swipe-in-left', 'swipe-in-right');
+    if (direction) {
+      void collectionRoot.offsetWidth;
+      collectionRoot.classList.add(`swipe-in-${direction}`);
+    }
     // 🔥 NOW elements exist → safe to bind
     setupCarouselModals();
+    if (typeof updateCountdowns === 'function') updateCountdowns();
   }
 
   function setupCarouselModals() {
@@ -1765,10 +1792,10 @@ if (contactForm) {
 
 
 
-renderHomeSections();
-renderShop();
+// Pin sections (homepage, shop, collection) are drawn once, by
+// initShopIntegration, after the live Shopify preorder data loads. Drawing
+// them earlier showed every pin as on sale for a moment, then jumped.
 renderFaq();
-renderCollection();
 bindQuoteForm();
 renderCart();
 initBringBackModal();
