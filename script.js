@@ -4,6 +4,7 @@ let carouselIndex = 0;
 const PRODUCTS = [
   {
     id: 'p000',
+    blurb: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.', // placeholder: short character bio for the homepage banner
     name: 'Rankless Story Enamel Pin',
     collectionName: 'Rankless',
     category: 'Story Pins',
@@ -19,6 +20,7 @@ const PRODUCTS = [
   },
   {
     id: 'p006',
+    blurb: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud.', // placeholder: short character bio for the homepage banner
     name: 'Inuu',
     category: 'Character Pins',
     price: 20,
@@ -32,6 +34,7 @@ const PRODUCTS = [
   },
   {
     id: 'p007',
+    blurb: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis aute irure dolor in reprehenderit.', // placeholder: short character bio for the homepage banner
     name: 'Kitty',
     category: 'Character Pins',
     price: 20,
@@ -45,6 +48,7 @@ const PRODUCTS = [
   },
   {
     id: 'p004',
+    blurb: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Excepteur sint occaecat cupidatat non.', // placeholder: short character bio for the homepage banner
     name: 'Apple',
     category: 'Character Pins',
     price: 20,
@@ -771,64 +775,112 @@ function fillPinSection(root, products, emptyMessage) {
   if (products.length <= 2) root.classList.add('big-cards', `big-${products.length}`);
 }
 
-// Homepage banner: features the pin that matters right now, from live Shopify
-// data. Order: an open preorder (closing soonest), then any in-stock pin
-// (including old pins brought back), then the next upcoming preorder. If
-// none exist, the banner keeps whatever is written in index.html.
-function pickHeroPin() {
-  const openPreorders = [];
-  const inStock = [];
-  const upcoming = [];
-  PRODUCTS.forEach((product) => {
+// Homepage banner carousel: one slide per pin selling now (or the upcoming
+// pins when nothing is on sale): big number + name, a short blurb, and a
+// button. Advances every few seconds, pauses on hover/focus, has dots and
+// swipe, and doesn't auto-advance for people who prefer reduced motion.
+const HERO_INTERVAL_MS = 6000;
+let heroTimer = null;
+
+function heroPins() {
+  const selling = PRODUCTS.filter((product) => {
     const preorder = getPreorder(product);
-    if (preorder && preorder.state === 'upcoming') upcoming.push(product);
-    else if (isSoldOut(product)) return;
-    else if (preorder && preorder.state === 'open') openPreorders.push(product);
-    else if (!preorder) inStock.push(product);
+    return !isSoldOut(product) && (!preorder || preorder.state === 'open');
   });
-  const byTime = (key) => (a, b) => new Date(getPreorder(a)[key] || 8.64e15) - new Date(getPreorder(b)[key] || 8.64e15);
-  openPreorders.sort(byTime('endsAt'));
-  upcoming.sort(byTime('startsAt'));
-  return openPreorders[0] || inStock[0] || upcoming[0] || null;
+  const byClose = (a, b) => new Date((getPreorder(a) || {}).endsAt || 8.64e15) - new Date((getPreorder(b) || {}).endsAt || 8.64e15);
+  if (selling.length) return selling.sort(byClose);
+  return PRODUCTS
+    .filter((product) => getPreorder(product) && getPreorder(product).state === 'upcoming')
+    .sort((a, b) => new Date(getPreorder(a).startsAt || 0) - new Date(getPreorder(b).startsAt || 0));
+}
+
+function heroSlideHtml(product, index, total) {
+  const preorder = getPreorder(product);
+  const upcoming = preorder && preorder.state === 'upcoming';
+  let action = `<button class="btn btn-primary potm-btn" data-add="${product.id}">${preorder ? 'Preorder now' : 'Add to cart'}</button>`;
+  if (upcoming) action = '<a class="btn btn-ghost potm-btn" href="#newGrid2">Coming soon</a>';
+  if (isSoldOut(product)) action = '';
+  const number = product.pinNumber ? `#${product.pinNumber} ` : '';
+  const name = product.collectionName || product.name;
+  return `
+    <div class="potm-card potm-slide${index === 0 ? ' is-active' : ''}" role="group" aria-roledescription="slide"
+      aria-label="${index + 1} of ${total}: ${name}"${index === 0 ? '' : ' aria-hidden="true"'}>
+      <a class="potm-link" href="${upcoming ? '#newGrid2' : '#newGrid'}" aria-label="See ${name}"${index === 0 ? '' : ' tabindex="-1"'}>
+        <img src="${product.image}" alt="${name} pin" />
+      </a>
+      <div class="potm-copy">
+        <h3>${number}${name}</h3>
+        <p class="potm-blurb">${product.blurb || product.description || ''}</p>
+        ${action}
+      </div>
+    </div>`;
 }
 
 function renderHeroFeature() {
   const root = document.querySelector('.hero-potm');
   if (!root) return;
-  const product = pickHeroPin();
-  if (!product) return;
+  const pins = heroPins();
+  if (!pins.length) return;
 
-  const preorder = getPreorder(product);
-  const soldOut = isSoldOut(product);
-  let kicker = 'Now selling';
-  let detail = stockText(product);
-  let action = `<button class="btn btn-primary potm-btn" data-add="${product.id}">Add to cart</button>`;
-  if (preorder && preorder.state === 'open') {
-    kicker = 'Preorder now';
-    detail = preorder.shipDate ? `Ships by ${formatShipDate(preorder.shipDate)}` : '';
-    action = `<button class="btn btn-primary potm-btn" data-add="${product.id}">Preorder now</button>`;
-  } else if (preorder && preorder.state === 'upcoming') {
-    kicker = 'Coming soon';
-    detail = preorder.startsAt ? `Preorders open ${formatWindowDate(preorder.startsAt)}` : '';
-    action = '<a class="btn btn-ghost potm-btn" href="#newGrid2">See upcoming pins</a>';
-  }
-  if (soldOut) action = '';
-
-  const number = product.pinNumber ? `#${product.pinNumber} ` : '';
+  if (heroTimer) clearInterval(heroTimer);
+  const many = pins.length > 1;
   root.innerHTML = `
-    <div class="potm-card">
-      <a class="potm-link" href="${preorder && preorder.state === 'upcoming' ? '#newGrid2' : '#newGrid'}" aria-label="See ${product.name}">
-        <img src="${product.image}" alt="${product.name} pin" />
-      </a>
-      <div class="potm-copy">
-        <p class="potm-kicker">${kicker}</p>
-        <h3>${number}${product.name}</h3>
-        <p class="potm-meta">${currency.format(product.price)}${detail ? ` \u00b7 ${detail}` : ''}</p>
-        ${countdownBadgeHtml(product).replace('class="pin-countdown', 'class="pin-countdown potm-countdown')}
-        ${action}
-      </div>
-    </div>
-  `;
+    <div class="potm-carousel" aria-roledescription="carousel" aria-label="Featured pins">
+      <div class="potm-slides">${pins.map((product, i) => heroSlideHtml(product, i, pins.length)).join('')}</div>
+      ${many ? `<div class="potm-dots" role="tablist" aria-label="Choose a pin">${pins.map((product, i) => `
+        <button type="button" class="potm-dot${i === 0 ? ' is-active' : ''}" role="tab" aria-selected="${i === 0}"
+          aria-label="Show ${product.collectionName || product.name}" data-slide="${i}"></button>`).join('')}</div>` : ''}
+    </div>`;
+  if (!many) return;
+
+  const carousel = root.querySelector('.potm-carousel');
+  const slides = [...root.querySelectorAll('.potm-slide')];
+  const dots = [...root.querySelectorAll('.potm-dot')];
+  let current = 0;
+
+  const show = (index) => {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((slide, i) => {
+      const on = i === current;
+      slide.classList.toggle('is-active', on);
+      if (on) slide.removeAttribute('aria-hidden');
+      else slide.setAttribute('aria-hidden', 'true');
+      slide.querySelectorAll('a, button').forEach((el) => { if (on) el.removeAttribute('tabindex'); else el.setAttribute('tabindex', '-1'); });
+    });
+    dots.forEach((dot, i) => {
+      dot.classList.toggle('is-active', i === current);
+      dot.setAttribute('aria-selected', String(i === current));
+    });
+  };
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let paused = false;
+  const start = () => {
+    if (heroTimer) clearInterval(heroTimer);
+    if (reduceMotion) return;
+    heroTimer = setInterval(() => { if (!paused && !document.hidden) show(current + 1); }, HERO_INTERVAL_MS);
+  };
+
+  dots.forEach((dot) => dot.addEventListener('click', () => { show(Number(dot.dataset.slide)); start(); }));
+  carousel.addEventListener('mouseenter', () => { paused = true; });
+  carousel.addEventListener('mouseleave', () => { paused = false; });
+  carousel.addEventListener('focusin', () => { paused = true; });
+  carousel.addEventListener('focusout', () => { paused = false; });
+
+  show(0); // sets aria-hidden / tabindex on every slide from the start
+
+  let touchX = null;
+  carousel.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; paused = true; }, { passive: true });
+  carousel.addEventListener('touchend', (e) => {
+    if (touchX !== null) {
+      const dx = e.changedTouches[0].clientX - touchX;
+      if (Math.abs(dx) > 40) { show(current + (dx < 0 ? 1 : -1)); start(); }
+    }
+    touchX = null;
+    paused = false;
+  });
+
+  start();
 }
 
 function renderHomeSections() {

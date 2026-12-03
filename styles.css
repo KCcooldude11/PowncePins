@@ -3158,3 +3158,100 @@ body {
     line-height: 1;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Homepage banner carousel                                            */
+/* Slides sit on top of each other and crossfade; the tallest slide    */
+/* sets the height so the banner never jumps.                          */
+/* ------------------------------------------------------------------ */
+.potm-carousel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.potm-slides {
+  display: grid;
+  width: 100%;
+}
+
+.hero-potm .potm-slide {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(16px);
+  transition: opacity 0.5s ease, transform 0.5s ease, visibility 0s linear 0.5s;
+}
+
+.hero-potm .potm-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.5s ease, transform 0.5s ease, visibility 0s;
+}
+
+.hero-potm .potm-card h3 {
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  line-height: 1;
+  margin: 0 0 0.5rem;
+  color: #000;
+}
+
+.hero-potm .potm-copy .potm-blurb {
+  margin: 0 0 1rem;
+  max-width: 34ch;
+  font-size: 1rem;
+  line-height: 1.45;
+  letter-spacing: 0;
+  color: #000;
+}
+
+.potm-dots {
+  display: flex;
+  gap: 10px;
+}
+
+.potm-dot {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2.5px solid #000;
+  background: #fff;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.potm-dot.is-active {
+  background: var(--primary);
+  transform: scale(1.15);
+}
+
+.potm-dot:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .hero-potm .potm-copy .potm-blurb {
+    font-size: 0.9rem;
+    margin: 0 auto 0.8rem;
+  }
+
+  .hero-potm .potm-card h3 {
+    font-size: 2rem;
+  }
+
+  .hero-potm .potm-btn {
+    margin: 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-potm .potm-slide,
+  .hero-potm .potm-slide.is-active {
+    transition: none;
+    transform: none;
+  }
+}
